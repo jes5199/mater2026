@@ -500,7 +500,54 @@ def emit_engrave_polylines(lines, polylines_svg, z_top, z_engrave,
 # brass-03  spiral pocket
 # ---------------------------------------------------------------------------
 
+def cavity_contours():
+    """Contour-parallel clearing loops for the back-side cavity.
+
+    The cavity is the green #008000 outline in dial-plate-path.svg — a circle
+    r=CAVITY_R with a small ~2mm tab (an inward notch) at the bottom.  We mill
+    the NEGATIVE SPACE inside that outline; the tab is left STANDING because
+    the tool never crosses it.  Returns (region, loops) where loops are closed
+    tool-centre paths (machine coords) ordered innermost -> outermost, each an
+    offset stepped in by STEPOVER.  The outermost loop sits BIT2_R inside the
+    wall so the cutter finishes right at the cavity/tab edge without crossing
+    it.  (The tool cannot reach the two concave corners where the tab meets the
+    wall, so it leaves ~BIT2_R root fillets there — see the header note.)"""
+    from shapely.geometry import Polygon
+
+    svg = os.path.join(REPO, "dial-plate-path.svg")
+    best, bl = None, 0
+    for d in paths_with_stroke(svg, "#008000"):
+        polys = flatten_path(d, step=0.12)
+        if not polys:
+            continue
+        poly = polys[0]
+        L = sum(math.hypot(poly[i+1][0]-poly[i][0], poly[i+1][1]-poly[i][1])
+                for i in range(len(poly)-1))
+        if L > bl:
+            bl, best = L, poly
+    region = Polygon([xy(x, y) for x, y in best])
+    if not region.is_valid:
+        region = region.buffer(0)
+
+    loops = []             # outermost first (small inset), then inward
+    d = BIT2_R
+    while True:
+        inset = region.buffer(-d, join_style=1)
+        if inset.is_empty:
+            break
+        geoms = inset.geoms if inset.geom_type == "MultiPolygon" else [inset]
+        for g in geoms:
+            # simplify: the cavity is ~circular; 0.02mm keeps the tab crisp
+            ring = g.exterior.simplify(0.02, preserve_topology=True)
+            loops.append(list(ring.coords))
+        d += STEPOVER
+    loops.reverse()        # innermost -> outermost
+    return region, loops
+
+
 def gen_pocket():
+    region, loops = cavity_contours()
+
     out = header(
         title="Back side cavity pocket",
         tool="2mm single flute spiral end mill",
@@ -509,22 +556,17 @@ def gen_pocket():
         rpm=RPM_MILL,
     )
     out += [
-        f"; Cavity: circle r={CAVITY_R}mm centred on plate centre",
+        f"; Cavity: circle r={CAVITY_R}mm with a ~2mm keying TAB (notch) at the bottom",
+        f"; Cleared region = green #008000 cavity outline in dial-plate-path.svg;",
+        f"; the bottom tab is left STANDING (full height) — the tool mills around it.",
+        f"; NB: the 2mm bit cannot cut the sharp inside corners where the tab meets",
+        f";     the wall, so ~1mm root fillets of extra material remain at the tab",
+        f";     base (undersize/relieve the PCB notch corners to clear them).",
         f"; Depth: {POCKET_DEPTH}mm (standard PCB thickness)",
-        f"; Bit radius {BIT2_R}mm, stepover {STEPOVER}mm",
+        f"; Bit radius {BIT2_R}mm, stepover {STEPOVER}mm, {len(loops)} offset passes",
         f"; Center pin must be REMOVED before this op (the 3 tab pins still hold the part)",
         "",
     ]
-
-    # final cut radius for a 2mm bit pocketing a CAVITY_R hole
-    r_max = CAVITY_R - BIT2_R
-    # number of orbital passes per depth level
-    radii = []
-    r = STEPOVER
-    while r < r_max:
-        radii.append(r)
-        r += STEPOVER
-    radii.append(r_max)
 
     # depth levels (downcutting through POCKET_DEPTH)
     z_levels = []
@@ -534,18 +576,25 @@ def gen_pocket():
         z -= DEPTH_PER_PASS_MILL
     z_levels.append(-POCKET_DEPTH)
 
-    out.append(f"G0 Z{SAFE_Z}")
-    out.append(f"G0 X0 Y0")
+    isx, isy = loops[0][0]           # innermost loop start = plunge point
     for z in z_levels:
         out.append("")
         out.append(f"; ---- depth Z{z} ----")
+        out.append(f"G0 Z{SAFE_Z}")
+        out.append(f"G0 X{isx:.4f} Y{isy:.4f}")
         out.append(f"G1 Z{z:.4f} F{FEED_PLUNGE}")
-        for rr in radii:
-            # ramp out to radius rr, then a full orbit
-            out.append(f"G1 X{rr:.4f} Y0 F{FEED_POCKET}")
-            out.append(f"G2 I-{rr:.4f} J0 F{FEED_POCKET}")
-        # return to centre so next plunge is at X0 Y0
-        out.append(f"G1 X0 Y0 F{FEED_POCKET}")
+        feed_set = False
+        for ci, loop in enumerate(loops):        # inner -> outer
+            lx, ly = loop[0]
+            if ci > 0:                           # link to next offset at depth
+                out.append(f"X{lx:.4f} Y{ly:.4f}")
+            for (px, py) in loop[1:]:
+                if not feed_set:
+                    out.append(f"G1 X{px:.4f} Y{py:.4f} F{FEED_POCKET}")
+                    feed_set = True
+                else:
+                    out.append(f"X{px:.4f} Y{py:.4f}")
+            out.append(f"X{lx:.4f} Y{ly:.4f}")   # close the loop
 
     out += footer()
     return "\n".join(out) + "\n"
