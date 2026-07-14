@@ -1,0 +1,73 @@
+# Trifoliate "POISON OAK" leaf coin — previews + printables
+
+Round PLA coin, trifoliate ("leaves of three") poison-oak leaf. Target print:
+PLA, 0.4 mm nozzle, 0.2 mm layers, Prusa. Coin **2.85 mm thick**.
+
+## ★ DEFINITIVE — accepted by jes (2026-07-14)
+Canonical, locked set (don't clobber): `coin_20mm_definitive.stl` +
+`coin_20mm_definitive.scad` (self-contained, reproduces the STL) +
+`heightmap_20mm_definitive.png` / `heightmap_back_20mm_definitive.png` +
+`coin_20mm_definitive_params.json` + `source_leaf.jpg`. Previews:
+`coin_20mm_definitive_front.png`, `_back.png`, `_feasibility.png`, and the flat
+emblem `coin_20mm_definitive_emblem_front.png` / `_back.png`.
+
+Accepted parameters: **Ø20 × 2.85 mm**, PLA / 0.4 mm nozzle / 0.2 mm layers.
+Front: raised leaf plateau **+0.40 mm**, veins **debossed 0.30 mm**, raised
+**border +0.45 mm** (1.3 mm wide, 0.6 mm from edge). Back: **deboss** — mirrored
+leaf drawing + border engraved **0.40 mm** into a flat face. Veins
+**size-adaptively thickened to ~0.5 mm**. Centering: **halfway** (interpolation
+= 0.5, bbox↔centroid), both faces. **Print back-face DOWN, no supports.**
+
+## KEEPER: double-sided leaf, 20 mm
+- **FRONT** = raised leaf medallion: leaf silhouette a raised plateau (+0.40 mm),
+  veins **debossed** (engraved grooves 0.30 mm into the plateau), and a raised
+  **border ring** (+0.45 mm) near the edge.
+- **BACK** = the same leaf **mirrored**, drawn as **engraved line-art grooves**
+  (outline + veins, ~0.5 mm wide, 0.40 mm deep) into a **flat** back face, plus
+  an **engraved border groove** matching the front rim.
+- Leaf placement is **halfway** between the original bbox-centred position and
+  the centroid (mass-centre) position — 50% interpolation of the two offsets —
+  applied to both faces. (`coin_20mm_feasibility.png` = color-coded print view.)
+- **Border can be deboss OR emboss** — a border does not force emboss. Keeping
+  the back debossed (border engraved) preserves the clean single-plate-side
+  print; embossing the back makes both faces raised (one fights the plate).
+  See `coin_20mm_back_deboss_vs_emboss.png`. `back_mode` = none/deboss/emboss.
+- Files: `coin_20mm_doublesided.stl` (manifold), `coin_20mm_top.png` (front),
+  `coin_20mm_leafback.png` (back).
+- **Prints flat, no supports:** orient the BACK face DOWN on the plate — the
+  engraved grooves give clean gaps in a crisp flat first layer; the raised
+  front medallion prints face-up (additive, no overhang). NB: engraved *line*
+  grooves bridge cleanly — a filled *silhouette* recess would be a wide sagging
+  bridge, which is why the back is line-art, not a solid recess.
+
+## Approach (heightmap)
+Extracted the **line art** from the source photo via black-hat morphology
+(outline + midribs + veins, dropped the green shading). Baked to grayscale
+heightmaps → OpenSCAD `surface()` trimmed to a cylinder; back engraved via a
+second (mirrored) heightmap differenced from the bottom.
+
+**Size-adaptive vein thickening:** veins are widened to a printable ~0.5 mm at
+the real coin size (+0.20/+0.10/+0.05 mm per side at 20/35/50 mm) so they print
+and read at every size — bold at 20 mm, delicate at 50 mm — instead of dropping
+below the 0.4 mm nozzle.
+
+## POISON OAK text (earlier variant — NOT in the keeper)
+Debossed "POISON / OAK" on the back is available (`text_enable`) but **does not
+fit printably at 20 mm**: at a 0.5 mm printable stem, "POISON" is ~26 mm wide in
+any bold/condensed font — wider than a 20 mm coin. **Min clean size ≈ 30 mm**;
+prints fine at 35 mm (stem 0.51 mm) and 50 mm. The double-sided leaf replaced it
+as the 20 mm solution.
+
+## Files
+- `coin.scad` — parametric model. Key params: `diameter`, `hmfile`, `img`,
+  `back_emboss`+`back_hm` (double-sided), `text_enable`+`text_size` (back text),
+  `flip` (view/print underside up).
+- `heightmap_{20,35,50}mm.png` (front), `heightmap_back_{20,35,50}mm.png` (back),
+  `*_lo.png` (160 px, fast CGAL for iterative previews).
+- `printview_{20,35,50}mm.png` — clean top-down "what prints" per size.
+- `coin_20mm*.png` — 3/4 + top-down + back renders of the keeper.
+- `build_coins.py`, `params.json`, `source_leaf.jpg`.
+
+Note: high-res heightmap→OpenSCAD 3D renders are slow (minutes, ~13 MB mesh);
+for iteration, generate the STL first and use the 160 px `*_lo` heightmaps +
+small `--imgsize` for quick previews.
