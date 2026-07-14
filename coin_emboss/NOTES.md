@@ -11,6 +11,13 @@ Canonical, locked set (don't clobber): `coin_20mm_definitive.stl` +
 `coin_20mm_definitive_front.png`, `_back.png`, `_feasibility.png`, and the flat
 emblem `coin_20mm_definitive_emblem_front.png` / `_back.png`.
 
+Accepted "what-prints" presentation render (jes-approved): flat 2D in the
+reference **green/gray** palette (sage leaf, gray ring, dark-green veins), with
+**print-head-resolution** veins (size-adaptively **thickened to ~0.5 mm** = what
+actually prints at the 0.4 mm nozzle — the thickened treatment, not the
+fine-veins-drop-out variant). Files: `coin_20mm_definitive_whatprints_front.png`
+/ `_back.png` (generator: `whatprints.py`).
+
 Accepted parameters: **Ø20 × 2.85 mm**, PLA / 0.4 mm nozzle / 0.2 mm layers.
 Front: raised leaf plateau **+0.40 mm**, veins **debossed 0.30 mm**, raised
 **border +0.45 mm** (1.3 mm wide, 0.6 mm from edge). Back: **deboss** — mirrored
