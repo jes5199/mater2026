@@ -25,6 +25,28 @@ leaf drawing + border engraved **0.40 mm** into a flat face. Veins
 **size-adaptively thickened to ~0.5 mm**. Centering: **halfway** (interpolation
 = 0.5, bbox↔centroid), both faces. **Print back-face DOWN, no supports.**
 
+## ★ BEAD VARIANT — accepted by jes (2026-07-14)
+Twine-bead derivative of the definitive coin: `coin_20mm_bead.stl` +
+`coin_20mm_bead.scad` (self-contained) + `heightmap_back_20mm_bead.png` +
+`gen_bead.py` (re-derives everything from `source_leaf.jpg`). Previews:
+`coin_20mm_bead_whatprints_front.png` / `_back.png` (green/gray, hole drawn),
+`coin_20mm_bead_front3d.png` / `_back3d.png`, review graphic
+`coin_20mm_bead_stemline2.png`.
+
+**Ø3.35 mm vertical through-hole ON THE STEM'S FITTED AXIS**, not the coin
+centreline: the petiole traces to x = 0.1024·y − 0.162 mm (leans **5.8° right**
+of vertical); hole centre **(+0.56, 7.05) mm**, punching the stem tip. Outer
+edge reaches r = 8.75 mm — bites **0.65 mm (half) into the 1.3 mm border
+ring**, keeping the ring's outer half and a **1.25 mm rim wall** (kid-tug
+strength). Leaflet clearance ~0.55 mm both faces.
+
+**Back motif rotated −9.07°** (mirror alone put the back stem 1.12 mm off the
+hole): the rotation, solved numerically (rotate → re-trace → fit → optimise),
+puts the BACK stem's own axis through the hole centre to 0 µm, with the back
+stem tip coinciding with the front tip to ~1 µm — the hole sits on the stem
+line on **both faces**. No ring clash (motif max r 7.56 vs rim inner 8.10 mm).
+Front face + definitive files untouched.
+
 ## KEEPER: double-sided leaf, 20 mm
 - **FRONT** = raised leaf medallion: leaf silhouette a raised plateau (+0.40 mm),
   veins **debossed** (engraved grooves 0.30 mm into the plateau), and a raised

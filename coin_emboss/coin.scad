@@ -45,6 +45,16 @@ back_depth     = 0.40;                           // max cut depth into the back 
 backemb_hm     = "heightmap_backemb_20mm.png";   // emboss relief map (bg=0)
 backemb_depth  = 0.45;                           // max raised height on the back (mm)
 
+// Twine bead: vertical through-hole punching the stem (authorized), kept
+// inside the border with a safe rim wall. Centre sits on the stem's fitted
+// implied axis x = 0.1024*y - 0.162 (leans 5.8deg right of vertical), NOT the
+// coin centreline. NB the mirrored back motif puts the back stem at -hole_cx,
+// so an off-centre hole is on-stem on the front face only.
+hole_enable = false;
+hole_dia    = 2.3;
+hole_cx     = 0;                                 // hole centre X (on the stem axis)
+hole_cy     = 6.44;                              // hole centre Y (toward the stem/top)
+
 flip        = false;               // true = show the underside face up
 
 $fn = 220;
@@ -70,6 +80,10 @@ module coin() {
         if (back_mode == "deboss")
             scale([diameter/(img-1), diameter/(img-1), back_depth/255])
                 surface(file = back_hm, center = true, invert = false);
+        // twine bead through-hole
+        if (hole_enable)
+            translate([hole_cx, hole_cy, 0])
+                cylinder(h = total_h * 4, d = hole_dia, center = true, $fn = 48);
         // deboss text into the bottom face (z=0..text_depth), mirrored so it
         // reads correctly when the coin is flipped over to view the back
         if (text_enable)
@@ -88,5 +102,7 @@ module coin() {
 
 // flip about the vertical (Y) axis to view the underside — matches turning the
 // physical coin over left-to-right, so the (pre-mirrored) back text reads right
-if (flip) rotate([0, 180, 0]) coin();
-else coin();
+mat = [0.45, 0.62, 0.36];   // PLA filament colour (shows in preview/F5 render)
+color(mat)
+    if (flip) rotate([0, 180, 0]) coin();
+    else coin();
