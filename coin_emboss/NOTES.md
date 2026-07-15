@@ -67,6 +67,42 @@ faces. A **trimmed** sub-variant (stem stops 0.21 mm of baked relief short of
 the hole; set `STEM_TRIM=0.30` in `gen_bead_v3.py` — 0.30 design shrinks
 ~0.1 mm in the 160 px bilinear resample) was previewed but not adopted.
 
+## ★ BEAD v3 STEM-IN **BOLD** — print-legibility fix (accepted 2026-07-15)
+jes's first 20 mm print came out illegible: 0.5 mm vein grooves ≈ one nozzle
+line (slicers need ~2 lines ≈ 0.85 mm to form a clean slot) and 0.30 mm depth
+= 1.5 layers → ~1 visible layer. Fix (option B, tested ceiling): veins
+**0.62 mm wide / 0.60 mm deep** (= exactly 3 layers at 0.2 mm), back drawing
+widened to 0.62 mm (0.40 deep — plate-side grooves fail by width/squish, not
+depth). Geometry identical to v3 stem-in. NB 0.9–1.0 mm strokes and
+"bold-ribs-only" simplification both blob at 20 mm (tested) — 0.62 is the
+structural ceiling. Files: `coin_20mm_bead_v3_stemin_bold.{scad,stl}`,
+`heightmap[_back]_20mm_bead_v3_stemin_bold.png` (bake: `gen_bead_v3.py`,
+`BOLD=True`), `coin_20mm_bead_v3_stemin_bold_whatprints_front/_back.png`,
+comparison `coin_20mm_bead_v3_stemin_bold_preview.png` +
+`coin_20mm_boldveins_options.png`. Slicer side (jes): 0.1 mm layers (or
+variable), Arachne, ext. perimeter width 0.40–0.42, slow outer perims,
+ironing OFF, seam rear.
+
+## ★ 40 MM COIN — accepted by jes (2026-07-15)
+Fourth artifact: the bead-v3 stem-in design **scaled 2× to Ø40 mm**, twine hole
+**NOT scaled**. Files: `coin_40mm_stemin.stl` + `coin_40mm_stemin.scad`
+(self-contained) + `heightmap[_back]_40mm_stemin.png` (320 px = same mm/px
+relief sampling as the 20 mm coins' 160 px maps) + `gen_coin40.py`
+(byte-reproduces the maps from `source_leaf.jpg`). Previews:
+`coin_40mm_stemin_whatprints_front/_back.png`, `_preview.png` (annotated),
+`_top3d/_front3d/_back3d.png`.
+
+Scaled 2×: motif, border (front raised ring **17.4→20.0 mm** to the rim, now
+2.6 mm wide; back engraved ring **17.4→19.6 mm** + the 0.4 mm flat land).
+Kept fixed: relief depths (2.85 mm coin, +0.40 leaf, −0.30 veins, +0.45
+border, 0.40 back grooves) and the twine hole size. Hole **Ø3.00 mm** on the
+stem's fitted axis at the **midpoint of stem-tip → border-inner-edge**
+(jes's placement): centre **(+1.218, 15.074)**, symmetric float — 0.77 mm gap
+to the stem tip, 0.78 mm to the border wall, leaflets 3.78 mm, fully clean
+both faces; back motif rotated **−9.24°** so the back stem's axis also passes
+through the hole. Web to the rim: 0.78 mm face + 2.6 mm full-height border.
+Veins size-adaptive ~0.5 mm print-res (delicate at 40 mm).
+
 ## KEEPER: double-sided leaf, 20 mm
 - **FRONT** = raised leaf medallion: leaf silhouette a raised plateau (+0.40 mm),
   veins **debossed** (engraved grooves 0.30 mm into the plateau), and a raised

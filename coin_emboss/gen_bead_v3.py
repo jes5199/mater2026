@@ -15,8 +15,15 @@ src=f"{OUT}/source_leaf.jpg"
 #  * STEM_TRIM: 0 = "stemin" (stem runs into the hole; ACCEPTED, committed
 #    STL); 0.30 = trimmed sub-variant (stem ends ~0.21mm of baked relief short
 #    of the hole — 0.30 design shrinks ~0.1mm in the 160px bilinear resample)
+#  * BOLD: legibility fix after jes's first print (2026-07-15). The accepted
+#    0.5mm/0.30mm-deep vein grooves slice to ~1 visible layer; BOLD makes them
+#    0.62mm wide (2 nozzle lines) x 0.60mm deep (3 layers at 0.2mm) and widens
+#    the back drawing to 0.62mm. Bakes the *_stemin_bold files.
 STEM_TRIM=0.0
-tag="_stemin" if STEM_TRIM==0 else ""
+BOLD=True
+VEIN_RB=6 if BOLD else None        # dilation radius: 6 -> 0.62mm strokes
+GROOVE_D=0.60 if BOLD else 0.30    # front groove depth into the plateau
+tag=("_stemin" if STEM_TRIM==0 else "")+("_bold" if BOLD else "")
 
 # --- identical mask pipeline + halfway centering as build_coins.py (S=520) ---
 a_=np.asarray(Image.open(src).convert("RGB")).astype(float)
@@ -89,16 +96,18 @@ if STEM_TRIM>0:
     for mk in (leafM,linesM,leafB,linesB): mk[erase]=False
 
 # --- bake heightmaps (160px) ---
-r=max(0,int(round((0.5/px-4.0)/2)))
+r=VEIN_RB if BOLD else max(0,int(round((0.5/px-4.0)/2)))
+W=(4+2*r)*px                                       # resulting stroke width (mm)
 yy,xx=np.mgrid[0:S,0:S]; rr=np.hypot(xx-cc,yy-cc)
 ringF=rr>=rim_in/px                                # front: to the edge (scad trims)
 ringB=(rr>=rim_in/px)&(rr<=(10.0-0.4)/px)          # back: 0.4mm land at the rim
-FACE,PLATEAU,GROOVE,BORDER,TOT=2.40,0.40,0.30,0.45,2.85
+FACE,PLATEAU,GROOVE,BORDER,TOT=2.40,0.40,GROOVE_D,0.45,2.85
 gray=lambda mm_:np.uint8(np.clip(mm_/TOT*255,0,255))
+MINSZ=(W/px)**2 if BOLD else (0.5/px)**2           # keeps non-bold byte-identical
 def mkveins(lm,ln):
     v=ndi.binary_dilation(ln,disk(r))&ndi.binary_erosion(lm,disk(r+2))
     lbl,n=ndi.label(v); sz=ndi.sum(np.ones_like(lbl),lbl,range(1,n+1))
-    return np.isin(lbl,1+np.where(sz>=(0.5/px)**2)[0])
+    return np.isin(lbl,1+np.where(sz>=MINSZ)[0])
 H=np.full((S,S),gray(FACE),np.uint8)
 H[ringF]=gray(FACE+BORDER); H[leafM]=gray(FACE+PLATEAU); H[mkveins(leafM,linesM)]=gray(FACE+PLATEAU-GROOVE)
 Image.fromarray(H).resize((160,160),Image.BILINEAR).save(f"{OUT}/heightmap_20mm_bead_v3{tag}.png")
