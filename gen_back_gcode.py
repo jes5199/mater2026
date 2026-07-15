@@ -78,6 +78,15 @@ ACR_FEED_PROFILE    = 600
 ACR_FEED_PLUNGE     = 250
 ACR_DEPTH_PER_PASS  = 1.5
 
+# Acrylic front-engrave parameters (30deg V-bit, same natural xy_front frame as
+# the brass front engrave).  Acrylic engraves cleanly, so a shallow V-groove
+# reads well; keep the feed moderate so the fine single-flute bit clears chips
+# instead of rubbing/melting the acrylic.
+ACR_ENGRAVE_DEPTH   = 0.20
+ACR_RPM_ENGRAVE     = 20000
+ACR_FEED_ENGRAVE    = 400
+ACR_FEED_PLUNGE_ENG = 150
+
 SAFE_Z = 5.0          # rapid clearance during the job
 POST_JOB_Z = 25.0     # higher lift at end-of-job, in case workpiece moved
 
@@ -788,6 +797,51 @@ def gen_front_engrave():
 
 
 # ---------------------------------------------------------------------------
+# acrylic-03  front-side engraving on the acrylic test piece
+# ---------------------------------------------------------------------------
+
+def gen_front_engrave_acrylic():
+    """Front-side dial-face engraving on the 6mm acrylic test piece.
+
+    Same line-art source and same natural, un-mirrored `xy_front` frame as the
+    brass front engrave (gen_front_engrave) — only the material-dependent depth
+    and feeds/speeds differ.  Z0 = top of the acrylic.
+
+    Run this while the sheet is still whole (registered by the holes from
+    acrylic-01), BEFORE the perimeter release in acrylic-02-full — once the
+    perimeter is cut the part is loose and can't be re-engraved in register.
+    """
+    svg = os.path.join(REPO, "mater-plate-back-12-3mm.svg")
+    paths = paths_excluding_stroke(svg, "#808000")
+    polylines = []
+    for d in paths:
+        polylines += flatten_path(d, step=0.1)
+
+    out = header(
+        title="Front side engraving (dial face) — acrylic test piece",
+        tool="30 deg x 0.2mm single flute engraving bit",
+        mat="6mm acrylic (front face)",
+        z0="top of acrylic",
+        rpm=ACR_RPM_ENGRAVE,
+        origin="plate center (FRONT SIDE - natural orientation, NOT flipped)",
+    )
+    out += [
+        f"; {len(paths)} line-art paths from mater-plate-back-12-3mm.svg",
+        f"; (olive #808000 outline/holes skipped — see acrylic-01 / acrylic-02)",
+        f"; Engraving depth {ACR_ENGRAVE_DEPTH}mm below acrylic surface",
+        f"; Run BEFORE the acrylic-02 perimeter release, while the sheet is whole.",
+        "",
+    ]
+    emit_engrave_polylines(out, polylines, z_top=0.0,
+                           z_engrave=-ACR_ENGRAVE_DEPTH,
+                           feed_engrave=ACR_FEED_ENGRAVE,
+                           feed_plunge=ACR_FEED_PLUNGE_ENG,
+                           transform=xy_front)
+    out += footer()
+    return "\n".join(out) + "\n"
+
+
+# ---------------------------------------------------------------------------
 # brass-06  outer perimeter profile cut
 # ---------------------------------------------------------------------------
 
@@ -1000,6 +1054,7 @@ def main():
         "brass-05-engrave-back-letters.nc":   gen_letters(),
         "brass-06-profile-back.nc":           gen_profile(),
         "pla-01-engrave-letters.nc":          gen_letters_pla(),
+        "acrylic-03-engrave-front.nc":        gen_front_engrave_acrylic(),
     }
     for name, body in files.items():
         path = os.path.join(GCODE, name)
