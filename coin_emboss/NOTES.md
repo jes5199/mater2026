@@ -101,7 +101,11 @@ stem's fitted axis at the **midpoint of stem-tip → border-inner-edge**
 to the stem tip, 0.78 mm to the border wall, leaflets 3.78 mm, fully clean
 both faces; back motif rotated **−9.24°** so the back stem's axis also passes
 through the hole. Web to the rim: 0.78 mm face + 2.6 mm full-height border.
-Veins size-adaptive ~0.5 mm print-res (delicate at 40 mm).
+**BOLD veins** (committed treatment, same legibility fix as the 20 mm bold):
+grooves **0.77 mm wide / 0.60 mm deep**, back drawing 0.77 mm — full stroke
+separation at 40 mm. (The original size-adaptive ~0.5/0.30 treatment —
+per-stroke as marginal as the failed 20 mm print — was previewed but never
+committed; `VEIN_RB=1, GROOVE_D=0.30` in `gen_coin40.py` restores it.)
 
 ## KEEPER: double-sided leaf, 20 mm
 - **FRONT** = raised leaf medallion: leaf silhouette a raised plateau (+0.40 mm),
