@@ -47,6 +47,26 @@ stem tip coinciding with the front tip to ~1 µm — the hole sits on the stem
 line on **both faces**. No ring clash (motif max r 7.56 vs rim inner 8.10 mm).
 Front face + definitive files untouched.
 
+## ★ BEAD v3 "STEM-IN" — accepted by jes (2026-07-15)
+Third artifact: `coin_20mm_bead_v3_stemin.stl` + `coin_20mm_bead_v3_stemin.scad`
+(self-contained) + `heightmap[_back]_20mm_bead_v3_stemin.png` + `gen_bead_v3.py`
+(re-derives everything from `source_leaf.jpg`; byte-reproduces the maps).
+Previews: `coin_20mm_bead_v3_stemin_whatprints_front/_back.png`,
+`_top3d/_front3d/_back3d.png`.
+
+Changes vs the original bead: **border pushed to the coin edge** — front raised
+ring **8.7→10.0 mm** (flat lip eliminated); back engraved ring **8.7→9.6 mm**
+with a **0.4 mm flat land** at the rim (keeps the clean back-face-down print;
+a groove reaching the rim would leave a 0.4 mm undercut lip). Hole is
+**Ø2.50 mm on the stem's fitted axis**, centre **(+0.598, 7.426)**, **tangent**
+to the border's inner edge (touches, zero bite) — held by the full-height
+1.3 mm border ring. **Stem-in**: stem runs into the hole (tip's last ~0.23 mm
+swallowed, pendant-loop look); back motif mirror rotated **−9.22°** so the back
+stem's axis also passes through the hole (0 µm). Leaflets clear 1.29 mm both
+faces. A **trimmed** sub-variant (stem stops 0.21 mm of baked relief short of
+the hole; set `STEM_TRIM=0.30` in `gen_bead_v3.py` — 0.30 design shrinks
+~0.1 mm in the 160 px bilinear resample) was previewed but not adopted.
+
 ## KEEPER: double-sided leaf, 20 mm
 - **FRONT** = raised leaf medallion: leaf silhouette a raised plateau (+0.40 mm),
   veins **debossed** (engraved grooves 0.30 mm into the plateau), and a raised
