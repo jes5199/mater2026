@@ -33,9 +33,9 @@ img      = 160;
 back_hm    = "heightmap_back_20mm_bead_L3b_deep.png";
 back_depth = 0.60;                 // DEEP back drawing
 
-hole_dia = 2.5;
-hole_cx  = 0.598;                  // on the stem axis, tangent to the border
-hole_cy  = 7.426;
+hole_dia = 3.0;
+hole_cx  = 0.572;                  // on the stem axis; top edge tangent to the border
+hole_cy  = 7.177;                  // grown Ø2.5->3.0 DOWNWARD (jes): zero border bite kept
 
 flip = false;                      // true = show the underside face up
 
