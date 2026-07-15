@@ -8,10 +8,13 @@ Produces four files under gcode/:
     brass-05-engrave-back-letters.nc SATOR letters on the pocket floor
     brass-06-profile-back.nc        through-cut the outer perimeter
 
-Coordinate transform (the brass is flipped left-right after the front-side
-operations, so X is negated):
+Coordinate transform.  The brass is flipped left-right after the front-side
+operations, so features that must REGISTER to the physical flipped part
+(pocket, perimeter profile) use the negated frame `xy`:
     machine_x = -(svg_x - 66.675)
     machine_y = -(svg_y - 66.675)
+Readable engraving cut into the face-up back (the SATOR letters) instead uses
+the natural, un-mirrored `xy_front` so it does not come out reversed.
 
 Run from the repo root:
     python3 gen_back_gcode.py
@@ -56,6 +59,15 @@ FEED_ENGRAVE = 150
 DEPTH_PER_PASS_MILL = 0.25
 DEPTH_PER_PASS_PROFILE = 0.20
 PROFILE_TOTAL = BRASS_T + 0.25   # through brass + into fixture
+
+# PLA letter-engrave parameters (printed part, natural orientation, NO flip).
+# The PLA plate is printed whole with the 1.6mm PCB recess already in it, then
+# set back-face-up on the machine.  Nothing is flipped, so the letters use the
+# un-mirrored xy_front frame and read correctly (unlike the flipped brass-05).
+PLA_ENGRAVE_DEPTH = 0.30      # deeper than brass 0.1mm: PLA layer lines hide shallow marks
+RPM_ENGRAVE_PLA   = 10000
+FEED_ENGRAVE_PLA  = 600       # PLA cuts fast with the 30deg bit
+FEED_PLUNGE_PLA   = 200
 
 # Acrylic-test parameters
 ACR_T               = 6.0
@@ -618,14 +630,17 @@ def gen_ticks():
         mat="3/16\" brass on fixture plate",
         z0="top of brass (original surface, BEFORE the pocket cut)",
         rpm=RPM_ENGRAVE,
+        origin="plate center (BACK SIDE, ticks UN-mirrored so they read correctly)",
     )
     out += [
         f"; {len(paths)} tick paths from dial-plate-path.svg",
         f"; Engraving depth {ENGRAVE_DEPTH}mm below original brass surface",
+        f"; Orientation: X is NOT mirrored (xy_front) — like the letters, these are",
+        f"; cut into the face-up back and must read the way you'll view them.",
         "",
     ]
     emit_engrave_polylines(out, polylines, z_top=0.0,
-                           z_engrave=-ENGRAVE_DEPTH)
+                           z_engrave=-ENGRAVE_DEPTH, transform=xy_front)
     out += footer()
     return "\n".join(out) + "\n"
 
@@ -635,6 +650,16 @@ def gen_ticks():
 # ---------------------------------------------------------------------------
 
 def gen_letters():
+    """SATOR letters engraved into the brass pocket floor.
+
+    Uses the NATURAL, un-mirrored frame (xy_front), NOT the flipped `xy` used by
+    the other back-side ops.  The back is engraved face-up after the left-right
+    flip, so what the tool cuts (viewed from above the machine) is exactly what
+    you see looking at the finished back face — the letters must read correctly,
+    i.e. not mirrored.  The X-negation in `xy` exists to register features to the
+    physically-flipped part (perimeter, pocket); the letters only need to sit
+    centred in the (Y-axis-symmetric) pocket, so readability wins.
+    """
     svg = os.path.join(REPO, "mater-plate-sator-3mm-path2.svg")
     paths = paths_with_stroke(svg, "#ff0000")
     polylines = []
@@ -649,14 +674,70 @@ def gen_letters():
         mat="3/16\" brass, cavity already pocketed to -" + str(POCKET_DEPTH) + "mm",
         z0="top of brass (unchanged; we are reaching into the pocket)",
         rpm=RPM_ENGRAVE,
+        origin="plate center (BACK SIDE, letters UN-mirrored so they read correctly)",
     )
     out += [
         f"; {len(paths)} letter outline paths from mater-plate-sator-3mm-path2.svg",
-        f"; Engraving floor of the {POCKET_DEPTH}mm-deep cavity at Z={z_engrave}",
+        f"; Engraving floor of the {POCKET_DEPTH}mm-deep cavity at Z={z_engrave:.4f}",
+        f"; Orientation: X is NOT mirrored (xy_front) — reads correctly on the",
+        f"; face-up back; the flipped `xy` frame would engrave them reversed.",
         "",
     ]
     emit_engrave_polylines(out, polylines, z_top=0.0,
-                           z_engrave=z_engrave)
+                           z_engrave=z_engrave, transform=xy_front)
+    out += footer()
+    return "\n".join(out) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# pla-01  SATOR letters carved into a printed-PLA plate's pocket floor
+# ---------------------------------------------------------------------------
+
+def gen_letters_pla():
+    """SATOR letters carved into the pocket floor of a *printed PLA* plate.
+
+    Same letters and same reach-into-the-pocket geometry as brass-05 (both use
+    the natural, un-mirrored xy_front frame so the letters read correctly), with
+    two deliberate differences:
+
+      * Carves PLA_ENGRAVE_DEPTH (0.3mm) into the floor rather than 0.1mm, and
+        runs PLA feeds/speeds.
+      * The PLA plate is printed whole (mater-plate.stl, which already includes
+        the 1.6mm PCB recess) and set back-face-up — there is no front op and no
+        flip at all, unlike the brass which is flipped between its front and
+        back ops.  Either way the letters are cut face-up and must not mirror.
+
+    Z0 = top of the PLA back face; the pocket floor is at -POCKET_DEPTH and we
+    carve PLA_ENGRAVE_DEPTH below that.
+    """
+    svg = os.path.join(REPO, "mater-plate-sator-3mm-path2.svg")
+    paths = paths_with_stroke(svg, "#ff0000")
+    polylines = []
+    for d in paths:
+        polylines += flatten_path(d, step=0.05)
+
+    z_engrave = -(POCKET_DEPTH + PLA_ENGRAVE_DEPTH)
+
+    out = header(
+        title="SATOR letters carved into printed-PLA pocket floor",
+        tool="30 deg x 0.2mm engraving bit",
+        mat="printed PLA plate (1.6mm PCB recess printed in)",
+        z0="top of PLA back face (reaching into the pocket)",
+        rpm=RPM_ENGRAVE_PLA,
+        origin="plate center (PLA - natural orientation, NOT flipped)",
+    )
+    out += [
+        f"; {len(paths)} letter outline paths from mater-plate-sator-3mm-path2.svg",
+        f"; Carving the {POCKET_DEPTH}mm-deep printed cavity floor to Z={z_engrave:.4f}",
+        f";   ({PLA_ENGRAVE_DEPTH}mm into the floor)",
+        f"; PLA orientation: X is NOT mirrored (xy_front) — reads correctly, no flip.",
+        "",
+    ]
+    emit_engrave_polylines(out, polylines, z_top=0.0,
+                           z_engrave=z_engrave,
+                           feed_engrave=FEED_ENGRAVE_PLA,
+                           feed_plunge=FEED_PLUNGE_PLA,
+                           transform=xy_front)
     out += footer()
     return "\n".join(out) + "\n"
 
@@ -918,6 +999,7 @@ def main():
         "brass-04-engrave-back-ticks.nc":     gen_ticks(),
         "brass-05-engrave-back-letters.nc":   gen_letters(),
         "brass-06-profile-back.nc":           gen_profile(),
+        "pla-01-engrave-letters.nc":          gen_letters_pla(),
     }
     for name, body in files.items():
         path = os.path.join(GCODE, name)
