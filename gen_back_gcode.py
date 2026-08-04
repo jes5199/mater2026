@@ -87,6 +87,13 @@ ACR_RPM_ENGRAVE     = 20000
 ACR_FEED_ENGRAVE    = 400
 ACR_FEED_PLUNGE_ENG = 150
 
+# Acrylic cavity-pocket parameters.  Acrylic clears much deeper per pass than
+# brass (brass roughs at DEPTH_PER_PASS_MILL=0.25mm), so the same 1.6mm pocket
+# takes far fewer Z passes.  Kept conservative for the full-slot plunge that
+# starts each depth level (full engagement generates heat in acrylic).
+ACR_POCKET_DOC      = 1.0     # depth per pass (mm)
+ACR_FEED_POCKET     = 500     # mm/min, 2mm bit clearing acrylic
+
 SAFE_Z = 5.0          # rapid clearance during the job
 POST_JOB_Z = 25.0     # higher lift at end-of-job, in case workpiece moved
 
@@ -115,6 +122,44 @@ def xy(svg_x, svg_y):
 def xy_front(svg_x, svg_y):
     """SVG coords -> machine coords for the *front* side (no X flip)."""
     return (svg_x - CX, -(svg_y - CY))
+
+
+# ---------------------------------------------------------------------------
+# Work-origin offset (jig-registered ops run straight from MACHINE origin)
+# ---------------------------------------------------------------------------
+#
+# WORK_OFFSET is the position of the mater centre (the centre registration hole,
+# i.e. the current work 0,0) in Carvera MACHINE coordinates.  The Carvera's
+# machine zero is the UPPER-RIGHT corner and machine coords are NEGATIVE (per
+# Makera docs), so this is negative.
+#
+# It is applied ONLY to the jig-registered ops — the pocket and every engraving
+# step — so their g-code addresses absolute machine positions and needs NO
+# per-session probing: bolt the jig down, home the machine, run with work zero
+# set equal to machine zero.  The hole-drilling and the perimeter profile are
+# left mater-centred (still probed).  The left-right flip axis passes through the
+# mater centre, so the same offset is correct for both the un-flipped front
+# engraving and the flipped back ops — it is a pure translation.
+#
+# !!! ESTIMATE — VERIFY BEFORE CUTTING METAL !!!
+# The absolute offset is per-machine (depends on homing) and is NOT derivable
+# from the repo or the web — only the sign/convention is.  Probe the centre hole
+# and read the MACHINE position (MPos) the controller shows, then put that exact
+# value here.
+WORK_OFFSET = (-228.4, -137.6)   # (X, Y) mm — machine coords of the mater centre
+
+# Human-readable origin note stamped into the header of every offset file.
+MACHINE_ORIGIN_NOTE = (
+    f"MACHINE ORIGIN 0,0 — mater centre at MPos "
+    f"({WORK_OFFSET[0]}, {WORK_OFFSET[1]}) [ESTIMATE — VERIFY by probing]"
+)
+
+
+def with_offset(tf, off=WORK_OFFSET):
+    """Wrap an SVG->machine transform so its output is translated into absolute
+    machine coordinates (mater centre -> `off`)."""
+    ox, oy = off
+    return lambda x, y: (tf(x, y)[0] + ox, tf(x, y)[1] + oy)
 
 
 # ---------------------------------------------------------------------------
@@ -521,7 +566,7 @@ def emit_engrave_polylines(lines, polylines_svg, z_top, z_engrave,
 # brass-03  spiral pocket
 # ---------------------------------------------------------------------------
 
-def cavity_contours():
+def cavity_contours(transform=xy):
     """Contour-parallel clearing loops for the back-side cavity.
 
     The cavity is the green #008000 outline in dial-plate-path.svg — a circle
@@ -532,7 +577,12 @@ def cavity_contours():
     offset stepped in by STEPOVER.  The outermost loop sits BIT2_R inside the
     wall so the cutter finishes right at the cavity/tab edge without crossing
     it.  (The tool cannot reach the two concave corners where the tab meets the
-    wall, so it leaves ~BIT2_R root fillets there — see the header note.)"""
+    wall, so it leaves ~BIT2_R root fillets there — see the header note.)
+
+    `transform` maps SVG coords to machine coords: the flipped `xy` for the
+    brass back-side op, or `xy_front` for a single-sided (un-flipped) acrylic
+    test.  The cavity is symmetric about the Y axis (the tab sits on it), so the
+    two frames give effectively the same loops."""
     from shapely.geometry import Polygon
 
     svg = os.path.join(REPO, "dial-plate-path.svg")
@@ -546,7 +596,7 @@ def cavity_contours():
                 for i in range(len(poly)-1))
         if L > bl:
             bl, best = L, poly
-    region = Polygon([xy(x, y) for x, y in best])
+    region = Polygon([transform(x, y) for x, y in best])
     if not region.is_valid:
         region = region.buffer(0)
 
@@ -567,7 +617,7 @@ def cavity_contours():
 
 
 def gen_pocket():
-    region, loops = cavity_contours()
+    region, loops = cavity_contours(transform=with_offset(xy))
 
     out = header(
         title="Back side cavity pocket",
@@ -575,6 +625,7 @@ def gen_pocket():
         mat="3/16\" brass on fixture plate",
         z0="top of brass",
         rpm=RPM_MILL,
+        origin=MACHINE_ORIGIN_NOTE,
     )
     out += [
         f"; Cavity: circle r={CAVITY_R}mm with a ~2mm keying TAB (notch) at the bottom",
@@ -621,6 +672,71 @@ def gen_pocket():
     return "\n".join(out) + "\n"
 
 
+def gen_pocket_acrylic():
+    """The cavity pocket cut into the 6mm acrylic test piece.
+
+    Same cavity geometry, same 2mm end mill and same contour-parallel clearing
+    as the brass pocket (gen_pocket), with two differences:
+
+      * Natural, un-flipped frame (xy_front) — the acrylic test is single-sided,
+        matching acrylic-01/02.  (The cavity is Y-axis-symmetric, so the frame
+        barely matters, but this keeps it consistent with the other acrylic ops.)
+      * Acrylic feeds/speeds and a much deeper cut per pass (ACR_POCKET_DOC),
+        so the 1.6mm pocket clears in only a couple of Z passes instead of 7.
+    """
+    region, loops = cavity_contours(transform=with_offset(xy_front))
+
+    out = header(
+        title="Cavity pocket — acrylic test piece",
+        tool="2mm single flute spiral end mill",
+        mat="6mm acrylic on fixture plate",
+        z0="top of acrylic",
+        rpm=ACR_RPM,
+        origin=MACHINE_ORIGIN_NOTE,
+    )
+
+    z_levels = []
+    z = -ACR_POCKET_DOC
+    while z > -POCKET_DEPTH:
+        z_levels.append(round(z, 4))
+        z -= ACR_POCKET_DOC
+    z_levels.append(-POCKET_DEPTH)
+
+    out += [
+        f"; Cavity: circle r={CAVITY_R}mm with a ~2mm keying TAB (notch) at the bottom",
+        f"; Cleared region = green #008000 cavity outline in dial-plate-path.svg;",
+        f"; the bottom tab is left STANDING — the tool mills around it.",
+        f"; Depth: {POCKET_DEPTH}mm in {len(z_levels)} Z pass(es) at {ACR_POCKET_DOC}mm/pass",
+        f";   (brass does 7 passes at {DEPTH_PER_PASS_MILL}mm — acrylic clears deeper)",
+        f"; Bit radius {BIT2_R}mm, stepover {STEPOVER}mm, {len(loops)} offset passes each",
+        f"; Center pin must be REMOVED before this op (the 3 tab pins still hold the part)",
+        "",
+    ]
+
+    isx, isy = loops[0][0]           # innermost loop start = plunge point
+    for z in z_levels:
+        out.append("")
+        out.append(f"; ---- depth Z{z} ----")
+        out.append(f"G0 Z{SAFE_Z}")
+        out.append(f"G0 X{isx:.4f} Y{isy:.4f}")
+        out.append(f"G1 Z{z:.4f} F{ACR_FEED_PLUNGE}")
+        feed_set = False
+        for ci, loop in enumerate(loops):        # inner -> outer
+            lx, ly = loop[0]
+            if ci > 0:                           # link to next offset at depth
+                out.append(f"X{lx:.4f} Y{ly:.4f}")
+            for (px, py) in loop[1:]:
+                if not feed_set:
+                    out.append(f"G1 X{px:.4f} Y{py:.4f} F{ACR_FEED_POCKET}")
+                    feed_set = True
+                else:
+                    out.append(f"X{px:.4f} Y{py:.4f}")
+            out.append(f"X{lx:.4f} Y{ly:.4f}")   # close the loop
+
+    out += footer()
+    return "\n".join(out) + "\n"
+
+
 # ---------------------------------------------------------------------------
 # brass-04  ticks on the rim
 # ---------------------------------------------------------------------------
@@ -639,7 +755,7 @@ def gen_ticks():
         mat="3/16\" brass on fixture plate",
         z0="top of brass (original surface, BEFORE the pocket cut)",
         rpm=RPM_ENGRAVE,
-        origin="plate center (BACK SIDE, ticks UN-mirrored so they read correctly)",
+        origin=MACHINE_ORIGIN_NOTE,
     )
     out += [
         f"; {len(paths)} tick paths from dial-plate-path.svg",
@@ -649,7 +765,8 @@ def gen_ticks():
         "",
     ]
     emit_engrave_polylines(out, polylines, z_top=0.0,
-                           z_engrave=-ENGRAVE_DEPTH, transform=xy_front)
+                           z_engrave=-ENGRAVE_DEPTH,
+                           transform=with_offset(xy_front))
     out += footer()
     return "\n".join(out) + "\n"
 
@@ -683,7 +800,7 @@ def gen_letters():
         mat="3/16\" brass, cavity already pocketed to -" + str(POCKET_DEPTH) + "mm",
         z0="top of brass (unchanged; we are reaching into the pocket)",
         rpm=RPM_ENGRAVE,
-        origin="plate center (BACK SIDE, letters UN-mirrored so they read correctly)",
+        origin=MACHINE_ORIGIN_NOTE,
     )
     out += [
         f"; {len(paths)} letter outline paths from mater-plate-sator-3mm-path2.svg",
@@ -693,7 +810,7 @@ def gen_letters():
         "",
     ]
     emit_engrave_polylines(out, polylines, z_top=0.0,
-                           z_engrave=z_engrave, transform=xy_front)
+                           z_engrave=z_engrave, transform=with_offset(xy_front))
     out += footer()
     return "\n".join(out) + "\n"
 
@@ -733,7 +850,7 @@ def gen_letters_pla():
         mat="printed PLA plate (1.6mm PCB recess printed in)",
         z0="top of PLA back face (reaching into the pocket)",
         rpm=RPM_ENGRAVE_PLA,
-        origin="plate center (PLA - natural orientation, NOT flipped)",
+        origin=MACHINE_ORIGIN_NOTE,
     )
     out += [
         f"; {len(paths)} letter outline paths from mater-plate-sator-3mm-path2.svg",
@@ -746,7 +863,7 @@ def gen_letters_pla():
                            z_engrave=z_engrave,
                            feed_engrave=FEED_ENGRAVE_PLA,
                            feed_plunge=FEED_PLUNGE_PLA,
-                           transform=xy_front)
+                           transform=with_offset(xy_front))
     out += footer()
     return "\n".join(out) + "\n"
 
@@ -781,7 +898,7 @@ def gen_front_engrave():
         mat="3/16\" brass (front face, before flip)",
         z0="top of brass",
         rpm=RPM_ENGRAVE,
-        origin="plate center (FRONT SIDE - natural orientation, NOT flipped)",
+        origin=MACHINE_ORIGIN_NOTE,
     )
     out += [
         f"; {len(paths)} line-art paths from mater-plate-back-12-3mm.svg",
@@ -791,7 +908,8 @@ def gen_front_engrave():
         "",
     ]
     emit_engrave_polylines(out, polylines, z_top=0.0,
-                           z_engrave=-ENGRAVE_DEPTH, transform=xy_front)
+                           z_engrave=-ENGRAVE_DEPTH,
+                           transform=with_offset(xy_front))
     out += footer()
     return "\n".join(out) + "\n"
 
@@ -823,7 +941,7 @@ def gen_front_engrave_acrylic():
         mat="6mm acrylic (front face)",
         z0="top of acrylic",
         rpm=ACR_RPM_ENGRAVE,
-        origin="plate center (FRONT SIDE - natural orientation, NOT flipped)",
+        origin=MACHINE_ORIGIN_NOTE,
     )
     out += [
         f"; {len(paths)} line-art paths from mater-plate-back-12-3mm.svg",
@@ -836,7 +954,7 @@ def gen_front_engrave_acrylic():
                            z_engrave=-ACR_ENGRAVE_DEPTH,
                            feed_engrave=ACR_FEED_ENGRAVE,
                            feed_plunge=ACR_FEED_PLUNGE_ENG,
-                           transform=xy_front)
+                           transform=with_offset(xy_front))
     out += footer()
     return "\n".join(out) + "\n"
 
@@ -1055,6 +1173,7 @@ def main():
         "brass-06-profile-back.nc":           gen_profile(),
         "pla-01-engrave-letters.nc":          gen_letters_pla(),
         "acrylic-03-engrave-front.nc":        gen_front_engrave_acrylic(),
+        "acrylic-04-pocket.nc":               gen_pocket_acrylic(),
     }
     for name, body in files.items():
         path = os.path.join(GCODE, name)
