@@ -17,9 +17,10 @@
 //     circle r=35.052mm with a small ~2mm-wide tab (inward notch) at the
 //     bottom (6 o'clock), reaching in to r=30.75mm.  Blind pocket, 1.6mm deep
 //     ("standard PCB thickness", POCKET_DEPTH in gen_back_gcode.py; cut by
-//     gcode/brass-03-pocket-back.nc).  NB: brass-03 currently spirals a plain
-//     circle and does not preserve the bottom tab — the tab here is from the
-//     SVG design outline.
+//     gcode/brass-03-pocket-back.nc).  brass-03 mills the negative space
+//     around the tab (cavity_contours()), so the full ~2mm tab is left
+//     STANDING; the as-cut tab carries ~1mm root fillets at its base, which
+//     jes checked against physical PCBs and accepted (commit 6cd5562).
 //
 // This is the DESIGN edge.  The as-machined part carries ~1mm (bit-radius)
 // fillets in concave corners — a machining detail, not baked into this model.
