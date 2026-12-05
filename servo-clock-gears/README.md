@@ -64,3 +64,58 @@ Previews: `render_*.png` are rendered from the STLs via `preview_scene.scad`.
   The same check reports overlap at −0.3, so it can fail.
 - Case clearance: gear A's underside vs the highest servo point under the
   overhang: −0.30 at a 2.0 recess (fails), +0.50 at 1.2 (chosen).
+
+---
+
+# Servo frame (for the planetary hour clock)
+
+`servo_frame.scad` holds the servos at the right heights so each gear A meshes
+with its own gear B on the coaxial arbor, and mounts the clock's PCB stack
+([planetaryhourclock2026](https://github.com/jes5199/planetaryhourclock2026),
+`hardware/`). +z points to the clock's front; looking from the front, +y is up.
+
+**Arbor** (from the clock's hardware README): a fixed 5/32" post (holds the
+AMOLED, carries its wires) → the gold hand's 3/16" tube → the hour hand's 7/32"
+tube. Level 0 (lower gear, hub down) is the gold hand; level 1 (upper gear, hub
+up) is the hour hand. Gear levels are 7.5 apart (6 face + 1.5 gap).
+
+| Part | Defaults |
+|---|---|
+| `stl/frame_base.stl` (167 × 80 × 61, prints flat) | servo pockets (8 walls, 0.3 clearance; the upper servo on a 7.5 riser), 4 × M2 per servo up into its underside holes (M2x10, counterbored from below), a cable window under each connector, a Ø23 relief under each output axis (bottom idler horn), a Ø14 pillar that clamps the fixed post with an M3 grub screw (its wires leave out the back), 2 posts for the bridge, 4 × M3 mounting holes beside the posts |
+| `stl/frame_bridge.stl` (prints flat) | screws to the posts (M3 self-tappers), bushes the 7/32" tube, and carries the 4 M2.5 standoffs (r 14, diagonals) to the LED board |
+
+Servos sit at 3 and 9 o'clock with their bodies pointing **down** (tangential):
+pointing radially outward they'd reach r 83, outside the Ø146 dial. Everything
+behind the dial stays inside r 72.
+
+**Clock stack in the model** (`clock_piece()`): 20 mm standoffs from the bridge to the
+LED board (clears the motor controller, assumed 18 deep, and J3 with its plug,
+assumed 16), LED board 1.6, 3 gap, dial 0.8 (KiCad outlines and holes), hour hand
+3 above the dial, gold hand 5 above it, AMOLED (Ø46 × 8 assumed). Hands are
+placeholders: the clock repo has no hand geometry. Depth from the back plate to the
+screen front is about 107 mm.
+
+## Checks (`check_frame.py`, `assembly_section.py`)
+
+```
+python check_frame.py /path/to/sts3215_03a_v1.stl          # exit 1 on any collision
+python assembly_section.py /path/to/sts3215_03a_v1.stl section.png
+```
+
+Needs numpy, trimesh, networkx, manifold3d (and matplotlib for the section). The servo mesh
+is the SO-ARM100 project's `Simulation/SO101/assets/sts3215_03a_v1.stl` (not copied here).
+
+The checker places every part as the scene does (the layout comes from
+`servo_frame.scad`'s LAYOUT echo) and, for all 190 pairs of the 20 parts, computes
+the boolean intersection volume and the minimum gap with manifold3d. It also fails
+if the frame, servos or gears reach outside the dial's radius. Current result:
+**0 collisions**; tightest gaps are the nested tubes (0.04) and the gear mesh (0.10).
+It has been seen to fail: a servo sunk 1 mm (201 mm³), gears out of phase (65 mm³ per
+pair), a 10 mm standoff (motor controller into the bridge, 1351 mm³), and radial
+servos (outside the dial, r 80.9).
+
+## Renders
+
+`assembly_front_iso.png`, `assembly_back_iso.png` (OpenSCAD preview of `frame_scene.scad`),
+`assembly_section.png` (true cut at y = 0 through the arbor and both servo axes),
+`frame_only_iso.png`.

@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Clearance check for the assembled servo frame, on the real meshes.
+
+Places every part exactly as frame_scene.scad does (layout read from
+servo_frame.scad's LAYOUT echo, so the two cannot drift) and, for every pair,
+computes the boolean intersection volume and the minimum gap with manifold3d.
+
+    check_frame.py SERVO_STL [--perturb NAME] [-D var=value ...]
+
+SERVO_STL: the STS3215 CAD mesh (SO-ARM100 repo,
+Simulation/SO101/assets/sts3215_03a_v1.stl; metres, scaled x1000 here).
+--perturb is for proving the check can fail:
+    sink-servo   drop servo 1 by 1 mm into its pocket floor
+    no-phase     don't rotate gear B by half a tooth (teeth collide)
+  and -D overrides (e.g. -D pcb_standoff=10) re-place the clock pieces.
+Also fails if the frame, servos or gears reach outside the dial's radius.
+Exit 1 if any pair overlaps by more than TOL mm^3.
+Needs: numpy, trimesh, manifold3d (and networkx for trimesh).
+"""
+import argparse, os, re, subprocess, sys, tempfile, itertools
+import numpy as np, trimesh, manifold3d as mf
+
+TOL = 1e-3          # mm^3: coplanar resting contacts give ~0
+GAP_SEARCH = 5.0    # mm: min_gap search radius
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def layout(defs):
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "l.echo")
+        cmd = ["openscad", "-D", 'frame_part="none"'] + sum((["-D", x] for x in defs), []) + ["-o", out, os.path.join(HERE, "servo_frame.scad")]
+        subprocess.run(cmd, check=True, capture_output=True)
+        line = next(l for l in open(out) if "LAYOUT|" in l)
+    f = line.strip().strip('"').split("LAYOUT|")[1].split("|")
+    ev = lambda s: eval(s)  # OpenSCAD vectors are python literals
+    return dict(n=int(f[0]), cd=float(f[1]), angles=ev(f[2]), servo_z=ev(f[3]), gear_z=ev(f[4]),
+                hub=ev(f[5]), tubes=ev(f[6]), bridge_z=float(f[7]), axis_x=float(f[8]), half_tooth=float(f[9]),
+                servo_dir=ev(f[10]), pcb_r=float(f[11]), pieces=ev(f[12]))
+
+
+def clock_piece(name, defs, d):
+    out = os.path.join(d, name + ".stl")
+    cmd = ["openscad", "-D", 'frame_part="piece"', "-D", f'piece="{name}"'] + sum((["-D", x] for x in defs), []) + ["-o", out, os.path.join(HERE, "servo_frame.scad")]
+    subprocess.run(cmd, check=True, capture_output=True)
+    return to_manifold(load(out, np.eye(4)))
+
+
+def T(x=0, y=0, z=0):
+    m = np.eye(4); m[:3, 3] = [x, y, z]; return m
+
+def Rz(deg):
+    a = np.radians(deg); c, s = np.cos(a), np.sin(a); m = np.eye(4); m[:2, :2] = [[c, -s], [s, c]]; return m
+
+def Mz():
+    m = np.eye(4); m[2, 2] = -1; return m
+
+def S(k):
+    m = np.eye(4); m[:3, :3] *= k; return m
+
+
+def load(path, M):
+    t = trimesh.load(path, force="mesh")
+    t.apply_transform(M)
+    if t.volume < 0: t.invert()
+    return t
+
+def to_manifold(t):
+    m = mf.Manifold(mf.Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
+    if m.status() != mf.Error.NoError or m.volume() <= 0:
+        raise SystemExit(f"not a valid solid: status {m.status()}")
+    return m
+
+B_STL = {3.18: "1-8in", 3.97: "5-32in", 4.76: "3-16in", 5.56: "7-32in", 6.35: "1-4in"}
+
+def build(servo_stl, defs=(), perturb=""):
+    """Every part of the assembly as a positioned manifold, keyed by name."""
+    L = layout(list(defs))
+    stl = lambda n: os.path.join(HERE, "stl", n)
+    parts = {}
+    parts["base"] = to_manifold(load(stl("frame_base.stl"), np.eye(4)))
+    parts["bridge"] = to_manifold(load(stl("frame_bridge.stl"), T(z=L["bridge_z"])))
+    for i in range(L["n"]):
+        th = L["angles"][i]; cx, cy = L["cd"] * np.cos(np.radians(th)), L["cd"] * np.sin(np.radians(th))
+        dz = -1.0 if (perturb == "sink-servo" and i == 1) else 0.0
+        at = T(cx, cy, L["servo_z"][i] + dz) @ Rz(L["servo_dir"][i] + 180) @ T(-L["axis_x"])
+        parts[f"servo{i}"] = to_manifold(load(servo_stl, at @ S(1000)))
+        parts[f"gearA{i}"] = to_manifold(load(stl("gearA_sts3215_horn.stl"), T(cx, cy, L["gear_z"][i] + dz) @ Rz(th + 180)))
+        phase = 0 if perturb == "no-phase" else L["half_tooth"]
+        down = L["hub"][i] < 0
+        M = T(z=L["gear_z"][i] + (6 if down else 0)) @ Rz(th + 180 + phase) @ (Mz() if down else np.eye(4))
+        parts[f"gearB{i}"] = to_manifold(load(stl(f"gearB_tube_{B_STL[round(L['tubes'][i], 2)]}.stl"), M))
+    # the clock in front: boards, standoffs, motor controller, J3, screen, post, tubes, hands
+    with tempfile.TemporaryDirectory() as d:
+        for name in L["pieces"]:
+            parts[name] = clock_piece(name, list(defs), d)
+    return L, parts
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("servo_stl"); ap.add_argument("--perturb", default="")
+    ap.add_argument("-D", action="append", default=[])
+    a = ap.parse_args()
+    L, parts = build(a.servo_stl, a.D, a.perturb)
+
+    # everything behind the dial must stay inside its outline (else it shows from the front)
+    out_bad = []
+    for name, m in parts.items():
+        if name.startswith(("base", "bridge", "servo", "gearA", "gearB")):
+            v = np.asarray(m.to_mesh().vert_properties)[:, :2]
+            r = np.hypot(v[:, 0], v[:, 1]).max()
+            print(f"outline  {name:10s} reaches r {r:6.2f} (dial r {L['pcb_r']})" + ("  OUTSIDE" if r > L["pcb_r"] else ""))
+            if r > L["pcb_r"]: out_bad.append(name)
+
+    bad = 0
+    rows = []
+    for (na, ma), (nb, mb) in itertools.combinations(parts.items(), 2):
+        v = (ma ^ mb).volume()
+        if v > TOL:
+            bad += 1; rows.append((0.0, f"COLLIDE  {na:10s} x {nb:10s}  overlap {v:9.3f} mm^3"))
+        else:
+            g = ma.min_gap(mb, GAP_SEARCH)
+            if g < GAP_SEARCH:
+                rows.append((g, f"ok       {na:10s} x {nb:10s}  gap {g:6.3f} mm" + ("  (resting contact)" if g < 1e-3 else "")))
+    for _, r in sorted(rows):
+        print(r)
+    pairs = len(parts) * (len(parts) - 1) // 2
+    print(f"{len(parts)} parts, {pairs} pairs checked; {pairs - len(rows)} pairs > {GAP_SEARCH} mm apart; {bad} collisions"
+          + (f"  [perturb={a.perturb}]" if a.perturb else ""))
+    if out_bad: print(f"OUTSIDE THE DIAL: {out_bad}")
+    sys.exit(1 if (bad or out_bad) else 0)
+
+if __name__ == "__main__":
+    main()

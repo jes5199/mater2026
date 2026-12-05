@@ -96,8 +96,8 @@ module gear_A() {
     }
 }
 
-module gear_B() {
-    bd = bore_d + bore_fit;
+module gear_B(tube = bore_d) {      // tube: OD of the brass tube it goes on
+    bd = tube + bore_fit;
     hub_d = bd + 2 * hub_wall;
     difference() {
         union() {
