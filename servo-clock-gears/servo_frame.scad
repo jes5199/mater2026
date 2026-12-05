@@ -74,7 +74,9 @@ axial_gap    = 0.5;    // between a gear hub and a bushing face
 pillar_top   = gear_z(0) - hub_len - axial_gap;
 post_r       = 33;     // posts sit between the servos, outside the gear B tips (24)
 post_d       = 10;
-post_angles  = [for (i = [0:n_servos - 1]) angles[i] + 180 / n_servos];
+// between the servos; the lower one is turned to 250 so its bridge arm stays under the
+// motor controller's 12 mm-deep half, clear of the 18 mm jack/JST end
+post_angles  = [90, 250];
 bridge_z     = gear_z(n_servos - 1) + face_w + hub_len + axial_gap;
 bridge_t     = 5;
 bridge_w     = 12;
@@ -85,11 +87,12 @@ pcb_hole_d   = 2.7;
 m3_pilot     = 2.8;    // self-tapping M3 into the post tops
 m3_clear     = 3.4;
 mount_holes_r = 37;    // holes to fix the base to a backboard/standoffs: beside the
-mount_holes  = [for (a = post_angles, d = [-20, 20]) a + d];   // posts, clear of every gear
+mount_holes  = [70, 110, 230, 290];                              // posts, clear of every gear
                        // and the bridge, so a driver reaches them from above
 
 // ---- the clock stack in front of the bridge (planetaryhourclock2026 hardware/) ----
-pcb_standoff = 20;     // bridge front -> LED board back: clears the motor controller (18 deep) and J3
+pcb_standoff = 13;     // bridge front -> LED board back: the controller's 12 mm + 1; its 18 mm
+                       // end and J3's plug pass through notches in the bridge
 led_t        = 1.6;
 led_dial_gap = 3;      // "a few mm"; the LED board's through-hole pins poke 1.5 out of its front
 dial_t       = 0.8;
@@ -97,7 +100,12 @@ pcb_r        = 73.06;  // both boards (KiCad Edge.Cuts)
 pcb_bore_d   = 6.5;
 ctrl_centre  = [0, -30.5];   // motor controller (Waveshare Servo Driver w/ ESP32) on the LED back
 ctrl_size    = [65, 30];
-ctrl_depth   = 18;     // standoffs 5 + PCB 1.6 + its DC jack ~11: assumed, measure
+ctrl_depth   = 12;     // jes: "mostly 12mm tall"
+ctrl_high_x  = [2.5, 35];   // "...about 18mm clearance on one side for the JST connectors": the DC
+ctrl_high    = 18;          // jack + both servo JSTs half, at +x (jack towards J2, as gen_leds.py
+                            // mounts it); x to 35 takes the jack's overhang past the board edge
+usb_keepout  = [[-62.5, -45.5], [-32.5, -35.5]];   // USB-C plug at the other (-x) end, low edge
+                                                    // (assumes the photo's up = the clock's up)
 screen_d     = 46;     // AMOLED module (SCREEN_R 23)
 screen_t     = 8;      // assumed
 // per LEVEL (level 0 = 3/16" gold hand, level 1 = 7/32" hour hand): the outer (hour) tube is
@@ -206,6 +214,11 @@ module bridge() {
         translate([0, 0, -1]) cylinder(d = tube_ods[n_servos - 1] + bush_clear, h = bridge_t + 2);
         // the clock's 4 M2.5 standoff holes (screws from behind into the standoffs)
         for (a = [45:90:315]) rotate(a) translate([pcb_hole_r, 0, -1]) cylinder(d = pcb_hole_d, h = bridge_t + 2);
+        // notch under the controller's 18 mm end, and a window J3's plug passes through
+        translate([ctrl_high_x[0] - 1, ctrl_centre[1] - ctrl_size[1] / 2 - 1, -1])
+            cube([ctrl_high_x[1] - ctrl_high_x[0] + 2, ctrl_size[1] + 2, bridge_t + 2]);
+        translate([j3_box[0][0] - 0.5, j3_box[0][1] - 0.5, -1])
+            cube([j3_box[1][0] - j3_box[0][0] + 1, j3_box[1][1] - j3_box[0][1] + 1, bridge_t + 2]);
         for (a = post_angles) rotate(a) translate([post_r, 0, -1]) cylinder(d = m3_clear, h = bridge_t + 2);
     }
 }
@@ -237,8 +250,14 @@ module clock_piece(name) {
     if (name == "wall") translate([-120, -120, wall_z - 5]) cube([240, 240, 5]);
     if (name == "standoffs_rear") standoffs(bridge_z + bridge_t, led_back_z);
     if (name == "led_board") board(led_back_z, led_t);
-    if (name == "controller") translate([ctrl_centre[0] - ctrl_size[0] / 2, ctrl_centre[1] - ctrl_size[1] / 2, led_back_z - ctrl_depth])
-        cube([ctrl_size[0], ctrl_size[1], ctrl_depth]);
+    if (name == "controller") {
+        translate([ctrl_centre[0] - ctrl_size[0] / 2, ctrl_centre[1] - ctrl_size[1] / 2, led_back_z - ctrl_depth])
+            cube([ctrl_size[0], ctrl_size[1], ctrl_depth]);
+        translate([ctrl_high_x[0], ctrl_centre[1] - ctrl_size[1] / 2, led_back_z - ctrl_high])
+            cube([ctrl_high_x[1] - ctrl_high_x[0], ctrl_size[1], ctrl_high]);
+    }
+    if (name == "usb_c") translate([usb_keepout[0][0], usb_keepout[0][1], led_back_z - ctrl_depth])
+        cube([usb_keepout[1][0] - usb_keepout[0][0], usb_keepout[1][1] - usb_keepout[0][1], ctrl_depth - 3]);
     if (name == "j3") translate([j3_box[0][0], j3_box[0][1], led_back_z - j3_depth])
         cube([j3_box[1][0] - j3_box[0][0], j3_box[1][1] - j3_box[0][1], j3_depth]);
     if (name == "standoffs_front") standoffs(led_back_z + led_t, dial_back_z);
@@ -250,7 +269,7 @@ module clock_piece(name) {
         if (name == str("hand", i)) hand(i);
     }
 }
-clock_pieces = concat(["wall", "standoffs_rear", "led_board", "controller", "j3", "standoffs_front", "dial", "screen", "post"],
+clock_pieces = concat(["wall", "standoffs_rear", "led_board", "controller", "usb_c", "j3", "standoffs_front", "dial", "screen", "post"],
                       [for (i = [0:n_servos - 1]) str("tube", i)], [for (i = [0:n_servos - 1]) str("hand", i)]);
 piece = "";            // frame_part = "piece": export one clock piece (used by the checker)
 

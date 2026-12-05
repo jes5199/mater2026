@@ -82,18 +82,25 @@ up) is the hour hand. Gear levels are 7.5 apart (6 face + 1.5 gap).
 | Part | Defaults |
 |---|---|
 | `stl/frame_base.stl` (167 × 80 × 61, prints flat) | servo pockets (8 walls, 0.3 clearance; the upper servo on a 7.5 riser), 4 × M2 per servo up into its underside holes (M2x10, counterbored from below), a cable window under each connector, a Ø23 relief under each output axis (bottom idler horn), a Ø14 pillar that clamps the fixed post with an M3 grub screw (its wires leave out the back), 2 posts for the bridge, 4 × M3 mounting holes beside the posts |
-| `stl/frame_bridge.stl` (prints flat) | screws to the posts (M3 self-tappers), bushes the 7/32" tube, and carries the 4 M2.5 standoffs (r 14, diagonals) to the LED board |
+| `stl/frame_bridge.stl` (prints flat) | screws to the posts (M3 self-tappers), bushes the 7/32" tube, and carries the 4 M2.5 standoffs (r 14, diagonals) to the LED board; notched under the motor controller's deep end, with a window J3's plug passes through |
 
 Servos sit at 3 and 9 o'clock with their bodies pointing **down** (tangential):
 pointing radially outward they'd reach r 83, outside the Ø146 dial. Everything
 behind the dial stays inside r 72.
 
-**Clock stack in the model** (`clock_piece()`): 20 mm standoffs from the bridge to the
-LED board (clears the motor controller, assumed 18 deep, and J3 with its plug,
-assumed 16), LED board 1.6, 3 gap, dial 0.8 (KiCad outlines and holes), hour hand
+**Motor controller** (jes's photo): mostly 12 mm deep behind the LED board, 18 mm over
+the DC-jack end where both servo JSTs are. Mounted as `gen_leds.py` assumes (parts
+facing back, DC jack towards J2), that end is at +x (right, seen from the front);
+the USB-C is at the −x end, with a plug keepout that nothing enters. Servo
+leads: from the JST end, back past the bridge's notch, then to each servo's
+connector through the cable window channel behind the base.
+
+**Clock stack in the model** (`clock_piece()`): 13 mm standoffs from the bridge to the
+LED board (the controller's 12 + 1; its 18 mm end sits in the bridge's notch, and J3
+with its plug, assumed 16, passes through the window), LED board 1.6, 3 gap, dial 0.8 (KiCad outlines and holes), hour hand
 3 above the dial, gold hand 5 above it, AMOLED (Ø46 × 8 assumed). Hands are
 placeholders: the clock repo has no hand geometry. Depth from the back plate to the
-screen front is about 107 mm.
+screen front is about 100 mm, plus 10 off the wall.
 
 ## Wall mounting
 
@@ -125,13 +132,15 @@ The checker places every part as the scene does (the layout comes from
 the boolean intersection volume and the minimum gap with manifold3d. It also fails
 if the frame, servos or gears reach outside the dial's radius. A wall plane is one of
 the parts, so nothing may poke through the back. Current result (21 parts, 210 pairs):
-**0 collisions**; tightest gaps are the nested tubes (0.04) and the gear mesh (0.10).
+**0 collisions** (22 parts, 231 pairs, with the controller's two depths and the USB-C keepout); tightest gaps are the nested tubes (0.04) and the gear mesh (0.10).
 It has been seen to fail: a servo sunk 1 mm (201 mm³), gears out of phase (65 mm³ per
 pair), a 10 mm standoff (motor controller into the bridge, 1351 mm³), radial
-servos (outside the dial, r 80.9), and a 5 mm wall gap (the pads into the wall, 2115 mm³).
+servos (outside the dial, r 80.9), a 5 mm wall gap (the pads into the wall, 2115 mm³), an 11 mm
+standoff (the controller into the bridge, 256 mm³), and the 18 mm zone moved off the notch (750 mm³).
 
 ## Renders
 
 `assembly_front_iso.png`, `assembly_back_iso.png` (shows the wall pads and keyholes; OpenSCAD preview of `frame_scene.scad`),
 `assembly_section.png` (true cut at y = 0 through the arbor and both servo axes),
+`assembly_section_y-30.png` (through the motor controller),
 `frame_only_iso.png`.

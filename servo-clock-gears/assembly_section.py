@@ -17,7 +17,7 @@ from check_frame import build
 COL = {"base": "lightsteelblue", "bridge": "lightsteelblue", "servo": "dimgray", "gearA": "seagreen",
        "gearB": "orange", "post": "saddlebrown", "tube0": "darkgoldenrod", "tube1": "goldenrod",
        "led_board": "darkolivegreen", "dial": "black", "standoffs": "silver", "controller": "royalblue",
-       "j3": "lightgray", "screen": "midnightblue", "hand0": "gold", "hand1": "lightgray",
+       "j3": "lightgray", "usb_c": "salmon", "screen": "midnightblue", "hand0": "gold", "hand1": "lightgray",
        "wall": "wheat"}
 
 def colour(name):
