@@ -95,6 +95,21 @@ assumed 16), LED board 1.6, 3 gap, dial 0.8 (KiCad outlines and holes), hour han
 placeholders: the clock repo has no hand geometry. Depth from the back plate to the
 screen front is about 107 mm.
 
+## Wall mounting
+
+The base is the back of the clock. Three Ø16 pads hold it **10 mm off the wall**, leaving a
+channel for the servo cables (out through the cable windows, then round the bottom
+edge to the motor controller) and the screen wires (out the back of the post).
+The two top pads, at (±21, +25), have **keyhole slots** for #8 / M4 pan-head
+screws: the head goes in the Ø9 hole, then the clock drops 8 mm so the shank rides
+to the top of the 4.6 slot. The lip is 2.5 thick, with a 4.5 deep head pocket behind
+it. The plain pad at 6 o'clock (0, −33) stops the clock tipping. Power: the DC jack is
+on the LED board at 6 o'clock, mouth pointing down, so the cord drops straight down the wall.
+
+Estimated mass is about 334 g (servo and board weights typical; PLA at about 40% of
+solid). The centre of mass is about 32 mm below the keyholes and 66 mm out from the
+wall, so the screws carry roughly 3.8 N of pull-out from the tipping moment.
+
 ## Checks (`check_frame.py`, `assembly_section.py`)
 
 ```
@@ -108,14 +123,15 @@ is the SO-ARM100 project's `Simulation/SO101/assets/sts3215_03a_v1.stl` (not cop
 The checker places every part as the scene does (the layout comes from
 `servo_frame.scad`'s LAYOUT echo) and, for all 190 pairs of the 20 parts, computes
 the boolean intersection volume and the minimum gap with manifold3d. It also fails
-if the frame, servos or gears reach outside the dial's radius. Current result:
+if the frame, servos or gears reach outside the dial's radius. A wall plane is one of
+the parts, so nothing may poke through the back. Current result (21 parts, 210 pairs):
 **0 collisions**; tightest gaps are the nested tubes (0.04) and the gear mesh (0.10).
 It has been seen to fail: a servo sunk 1 mm (201 mm³), gears out of phase (65 mm³ per
-pair), a 10 mm standoff (motor controller into the bridge, 1351 mm³), and radial
-servos (outside the dial, r 80.9).
+pair), a 10 mm standoff (motor controller into the bridge, 1351 mm³), radial
+servos (outside the dial, r 80.9), and a 5 mm wall gap (the pads into the wall, 2115 mm³).
 
 ## Renders
 
-`assembly_front_iso.png`, `assembly_back_iso.png` (OpenSCAD preview of `frame_scene.scad`),
+`assembly_front_iso.png`, `assembly_back_iso.png` (shows the wall pads and keyholes; OpenSCAD preview of `frame_scene.scad`),
 `assembly_section.png` (true cut at y = 0 through the arbor and both servo axes),
 `frame_only_iso.png`.

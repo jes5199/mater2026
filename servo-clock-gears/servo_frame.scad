@@ -112,6 +112,20 @@ screen_z     = dial_front_z + max(hand_z) + hand_t + 1.5;   // AMOLED back face:
 j3_box       = [[-3.75, 7.1], [3.75, 12.9]];   // J3 (JST XH 2-pin vertical) on the LED back, frame x/y
 j3_depth     = 16;     // body 7 + mated plug and wire bend: assumed
 
+// ---- wall mounting (the base is the back of the clock) ----
+// Pads hold the back plate off the wall so the servo cables (out through the cable windows)
+// and the post's screen wires (out the pillar) have a channel. Two keyholes at the top,
+// above the centre of mass (on the arbor, slightly low); a plain pad at 6 o'clock stops tipping.
+wall_gap     = 10;     // back plate -> wall
+pad_d        = 16;
+wall_pads    = [[-21, 25, 1], [21, 25, 1], [0, -33, 0]];   // x, y, keyhole?
+kh_head_d    = 9;      // entry hole: #8 / M4 pan or round head screws
+kh_shank_w   = 4.6;
+kh_travel    = 8;      // the screw ends at the top of the slot
+kh_lip       = 2.5;    // material between the wall and the screw head
+kh_head_h    = 4.5;    // head pocket depth behind the lip
+wall_z       = -base_t - wall_gap;
+
 servo_stl  = "";       // path to the STS3215 CAD mesh (scene only; not in the repo)
 
 // servo-local -> frame: axis to origin, turn so the body (local -x) points along
@@ -141,6 +155,7 @@ module base() {
                     footprint2d(pocket_clear);
                 }
             }
+            for (p = wall_pads) translate([p[0], p[1], wall_z]) cylinder(d = pad_d, h = wall_gap + 0.01);
             cylinder(d = pillar_d, h = pillar_top);                     // arbor pillar
             for (a = post_angles) rotate(a) translate([post_r, 0, 0])    // bridge posts
                 cylinder(d = post_d, h = bridge_z);
@@ -169,6 +184,12 @@ module base() {
             cylinder(d = m3_pilot, h = 13);
         for (a = mount_holes) rotate(a) translate([mount_holes_r, 0, -base_t - 1])
             cylinder(d = m3_clear, h = base_t + 2);
+        // keyholes: head goes in the round hole, the clock drops so the shank rides up the slot
+        for (p = wall_pads) if (p[2] == 1) translate([p[0], p[1], wall_z]) {
+            translate([0, 0, -1]) cylinder(d = kh_head_d, h = kh_lip + kh_head_h + 1);
+            translate([0, 0, -1]) hull() for (dy = [0, kh_travel]) translate([0, dy, 0]) cylinder(d = kh_shank_w, h = kh_lip + 1.01);
+            translate([0, 0, kh_lip]) hull() for (dy = [0, kh_travel]) translate([0, dy, 0]) cylinder(d = kh_head_d, h = kh_head_h);
+        }
     }
 }
 
@@ -213,6 +234,7 @@ module hand(i) translate([0, 0, dial_front_z + hand_z[i]]) rotate(90 + 60 * i)
 
 // the clock in front of the frame, as separate named pieces (scene + checker)
 module clock_piece(name) {
+    if (name == "wall") translate([-120, -120, wall_z - 5]) cube([240, 240, 5]);
     if (name == "standoffs_rear") standoffs(bridge_z + bridge_t, led_back_z);
     if (name == "led_board") board(led_back_z, led_t);
     if (name == "controller") translate([ctrl_centre[0] - ctrl_size[0] / 2, ctrl_centre[1] - ctrl_size[1] / 2, led_back_z - ctrl_depth])
@@ -228,7 +250,7 @@ module clock_piece(name) {
         if (name == str("hand", i)) hand(i);
     }
 }
-clock_pieces = concat(["standoffs_rear", "led_board", "controller", "j3", "standoffs_front", "dial", "screen", "post"],
+clock_pieces = concat(["wall", "standoffs_rear", "led_board", "controller", "j3", "standoffs_front", "dial", "screen", "post"],
                       [for (i = [0:n_servos - 1]) str("tube", i)], [for (i = [0:n_servos - 1]) str("hand", i)]);
 piece = "";            // frame_part = "piece": export one clock piece (used by the checker)
 
