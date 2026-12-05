@@ -7,6 +7,10 @@ The laser version emulated depth by stacking sheets; this version mills a single
 brass piece, so the back side has a real pocketed cavity instead of a glued-in
 PCB-thickness inlay.
 
+The poison-oak coin/token work that used to live in `coin_emboss/` has moved
+to its own repo, [poison-oak-tokens](https://github.com/jes5199/poison-oak-tokens).
+Its full design history stays in this repo's git log (commits `a24355d`..`12f2799`).
+
 ---
 
 ## Files
