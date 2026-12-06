@@ -23,4 +23,10 @@ for (i = [0:n_servos - 1]) {
         rotate(angles[i] + 180 + 180 / teeth) mirror([0, 0, hub_dir(i) < 0 ? 1 : 0])
             import(str("stl/gearB_tube_", B_NAMES[search([round(tube_ods[i] * 100) / 100], B_ODS)[0]], ".stl"));
 }
-if (show_clock) for (c = CLOCK_COLOURS) color(c[1]) clock_piece(c[0]);
+board_alpha = 1;      // < 1: see-through dial and LED board, to show the gears behind the face
+GHOSTS = ["led_board", "dial", "standoffs_front", "wall", "controller", "usb_c", "j3", "screen"];
+if (show_clock) {
+    // opaque pieces first, see-through boards last (OpenCSG blends in draw order)
+    for (c = CLOCK_COLOURS) if (search([c[0]], GHOSTS)[0] == []) color(c[1]) clock_piece(c[0]);
+    for (c = CLOCK_COLOURS) if (search([c[0]], GHOSTS)[0] != []) color(c[1], board_alpha) clock_piece(c[0]);
+}
