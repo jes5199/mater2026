@@ -144,3 +144,75 @@ standoff (the controller into the bridge, 256 mm³), and the 18 mm zone moved of
 `assembly_section.png` (true cut at y = 0 through the arbor and both servo axes),
 `assembly_section_y-30.png` (through the motor controller),
 `frame_only_iso.png`.
+
+## Plan B: servos on their sides (thinner)
+
+`servo_frame_b.scad` is a parametric variant; Plan A is unchanged. It includes Plan A's file
+for the clock stack and overrides only the layout. The servos lie on their sides with
+their output axes **parallel to the wall**, so each one costs its 24.8 mm width in depth
+instead of its 34.7 mm height plus horn and gear. Both servo bodies point up, leaving the
+lower half of the clock to the motor controller. The controller now sits beside the
+servos instead of in front of them, which is half of the saving.
+
+**Right-angle drive: 45° crossed helical gears, 1:1** (18 teeth, normal module 1.0, both
+gears the same hand). The servo axis passes beside the arbor, 25.5 mm off it. A 1:1 "worm"
+is exactly this gear: an 18-start worm is an 18-tooth 45° helical gear. Rejected options:
+- **Crown/face gear:** 1:1 is impossible, because a face gear needs many more teeth than its pinion.
+- **1:1 bevels (mitres):** every pinion axis passes through the arbor axis. A pinion
+  between two facing arbor bevels drives both of them, like a differential. So the pinions
+  must sit on opposite faces of the two bevels, which spreads the servo axes a whole gear
+  diameter plus the hubs apart in depth. That comes out about as thick as Plan A.
+- **Crossed helicals:** each pinion only has to clear the *other* level's gear by its own
+  curvature. The levels sit 12 mm apart, with 1.06 mm swept clearance, and the two
+  servos overlap in depth.
+
+| depth from the wall (mm) | Plan A | Plan B | saved |
+|---|---|---|---|
+| LED board back | 89.2 | 70.0 | 19.2 |
+| dial front | 94.6 | 75.4 | 19.2 |
+| screen front (overall) | 110.1 | 90.9 | 19.2 |
+
+Trade-offs, Plan B against Plan A:
+- **Printability:** good. Crossed helicals are plain helical spur gears (27° twist on the
+  arbor gear, 36° on the pinion). They print axis-vertical with no supports, unlike
+  bevels (tooth tips overhang on a cone) or crown gears. The teeth are finer (mn 1.0
+  against m 1.5), so print them at 0.1 mm layers.
+- **Backlash:** 0.2 mm normal, as in Plan A, but it is about 1.3° at the hand against 0.5° in
+  Plan A, because the gear is smaller and the backlash is transverse. Contact is a point, not
+  a line, so wear opens it further. Tune `hg_bl` down after a test print, and grease the mesh.
+- **Efficiency:** crossed helicals slide. Expect roughly 60% with PLA on PLA (μ ≈ 0.25),
+  against about 95% for the spurs. The hands need almost no torque, so the STS3215 has
+  margin to spare, but sliding wears PLA. PETG or nylon gears would last longer.
+- **Axial thrust:** helical teeth push along both axes. The arbor gears push the tubes
+  axially (grub screws and the bridge bushing take it), and the pinions push into the
+  servo's output bearing. Both loads are tiny.
+- **Servo mounting:** each servo lies in a cradle (side walls and a riser; servo 1's riser
+  is 14 mm). The servo's four underside M2 tapped holes screw into an end wall at the
+  servo's foot, and its connector pins face a cable window in that wall. The outer pair of
+  M2 counterbores sits at r ≈ 72, at the dial edge, so the base is trimmed there and
+  those heads hang about 1 mm over the edge. The inner pair is fully supported.
+- **Tightest gaps:** pinion to bridge 0.32 mm (swept), pinion to servo case 0.5 mm,
+  mesh clearance 0.09 mm (= backlash).
+
+The checks are the same tool with `--scad servo_frame_b.scad`. Plan B's layout line carries
+every part's 4×4 placement matrix, so the check and the renders can't drift. Because
+gears turn, each tooth ring is also checked as a swept annulus against everything but
+its own mate.
+
+Result: 26 parts, 305 pairs, 0 collisions; servos reach r 71.0, base r 72.6, dial r 73.06.
+`phase_search.py` turns each pinion through a tooth pitch: its clear band is about 1° wide
+(the backlash), and `b_phase` sits at its centre. Shown to fail:
+- mismatched helix hands: no clear phase at any angle, ≥ 11.5 mm³
+- `--perturb no-phase`: 1.0 and 16.1 mm³
+- `--perturb sink-servo`: 885 mm³
+- `-D wall_gap=5`: 2115 mm³
+- `-D b_sep=9` and `-D b_sep=10`: the static check *passes* there, because the teeth happen
+  to interleave, but the swept rings collide. That is why the swept rings are in the check.
+
+Files:
+- STLs in `stl/planB/`: `pinion`, `arbor0` (3/16"), `arbor1` (7/32"), `base_b`, `bridge_b`.
+  Rebuild with `openscad -D 'frame_part="pinion"' -o stl/planB/pinion.stl servo_frame_b.scad`, etc.
+- Drawings: `planB_front_drawing.{png,svg}` and `planB_side_drawing.{png,svg}`
+  (`front_drawing.py` / `side_drawing.py ... --scad servo_frame_b.scad`).
+- 3D see-through renders: `planB_gears_through_dial.png` and `planB_gears_through_dial_2.png`
+  (`frame_scene_b.scad`, `-D board_alpha=0.25`).

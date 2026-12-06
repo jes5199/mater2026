@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Flat side elevation of the wall-mounted clock, to scale: the stack in depth.
 
-    side_drawing.py SERVO_STL OUT_BASENAME      -> OUT_BASENAME.svg and .png
+    side_drawing.py SERVO_STL OUT_BASENAME [--scad servo_frame_b.scad]  -> .svg and .png
 
 Each part's true silhouette seen from the clock's right side (projected along x),
 from the same positioned parts check_frame.py tests. Horizontal: distance out
@@ -12,10 +12,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path
+import os, check_frame
 from check_frame import build
 
 servo_stl, out = sys.argv[1], sys.argv[2]
+if "--scad" in sys.argv:
+    check_frame.SCAD = os.path.join(check_frame.HERE, sys.argv[sys.argv.index("--scad") + 1])
 L, P = build(servo_stl)
+PLAN_B = L.get("plan") == "B"
 WALL = P["wall"].bounding_box()[5]          # wall face z: horizontal origin
 
 
@@ -80,14 +84,25 @@ def dim(z0, z1, y, text, dy=3):
 
 z = {n: zr(n) for n, _ in layers}
 mid = lambda n: sum(z[n]) / 2
-for i in range(L["n"]):
-    gz0, gz1 = z[f"gearA{i}"]
-    lab(mid(f"gearA{i}"), -15 - 5 * i, f"gear level {i + 1}: z {gz0:.1f}–{gz1:.1f}\n"
-        + ("lower (right servo)" if i == 0 else "upper (left servo)"), 28 + 36 * i, -80 - 10 * i)
-lab(30, -30, "STS3215 servos\n(two heights)", 20, -62)
-lab(12, -5, "base / back plate\n(+ wall pads)", 12, 68)
-lab(z["wall"][1] - 2, 55, "wall", -12, 80)
-lab(mid("bridge"), 30, "bridge", 72, 55)
+if PLAN_B:
+    for i in range(L["n"]):
+        gz0 = L["arbor"][i][2, 3] - WALL; gz1 = gz0 + L["gear"]["fa"]      # teeth only, not the hub
+        lab((gz0 + gz1) / 2, -11, f"level {i + 1} teeth: {gz0:.1f}–{gz1:.1f}\n"
+            + ("lower (right servo)" if i == 0 else "upper (left servo)"), 18 + 24 * i, -80 + 10 * i)
+    lab(mid("gearA0"), -4, "helical pinions (servo axes\nrun into the page)", 0, -50)
+    lab(mid("servo1"), 30, "STS3215s on their sides\n(24.8 mm of depth each)", 40, 85)
+    lab(12, -20, "base / back plate\n(+ wall pads)", 8, 62)
+    lab(z["wall"][1] - 2, 55, "wall", -12, 105)
+    lab(mid("bridge"), -8, "bridge", 80, -30)
+else:
+    for i in range(L["n"]):
+        gz0, gz1 = z[f"gearA{i}"]
+        lab(mid(f"gearA{i}"), -15 - 5 * i, f"gear level {i + 1}: z {gz0:.1f}–{gz1:.1f}\n"
+            + ("lower (right servo)" if i == 0 else "upper (left servo)"), 28 + 36 * i, -80 - 10 * i)
+    lab(30, -30, "STS3215 servos\n(two heights)", 20, -62)
+    lab(12, -5, "base / back plate\n(+ wall pads)", 12, 68)
+    lab(z["wall"][1] - 2, 55, "wall", -12, 80)
+    lab(mid("bridge"), 30, "bridge", 72, 55)
 lab(mid("controller"), -38, "motor controller\n12 mm, 18 mm at JST end", 122, -62)
 lab(mid("led_board"), 60, "LED board", 95, 85)
 lab(mid("dial"), -66, "dial", 110, -80)
@@ -111,7 +126,8 @@ for zz in (z["dial"][1], z["screen"][1], z["led_board"][0], 10):
 ax.set_xlim(-25, 145); ax.set_ylim(-105, 125)
 ax.set_xlabel("distance out from the wall (mm)"); ax.set_ylabel("y (mm), up on the wall")
 ax.grid(True, lw=0.3, alpha=0.4)
-ax.set_title("Planetary hour clock, side elevation to scale (seen from the right; silhouettes)", fontsize=10)
+ax.set_title(("PLAN B (servos on their sides), " if PLAN_B else "Planetary hour clock, ")
+             + "side elevation to scale (seen from the right; silhouettes)", fontsize=10)
 fig.tight_layout()
 fig.savefig(out + ".svg"); fig.savefig(out + ".png", dpi=150)
 print("wrote", out + ".svg", out + ".png")
