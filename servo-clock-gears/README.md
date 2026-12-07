@@ -18,7 +18,7 @@ Everything comes from one parametric OpenSCAD file, `servo_clock_gears.scad`
 | Centre distance | **45.0 mm** (? fixed by the clock layout) |
 | Backlash | 0.20 mm total (about 0.5° of hand slop) — FDM-friendly |
 | Face width | 6 mm |
-| Gear A | 7.2 thick; recess Ø20.3 × 1.2 deep; 4 × Ø3.4 on Ø14 PCD at 45° with Ø6.4 head counterbores (3.6 under the head → stock M3x6 screws reach 2.4 into the 2.5 horn); Ø6 centre hole for the spline screw and driver |
+| Gear A | 7.2 thick; recess Ø20.3 × 1.2 deep; 4 × Ø3.4 on Ø14 PCD at 45° with Ø6.4 head counterbores (3.6 under the head → M3x6 machine screws reach 2.4 into the 2.5 horn's threaded holes); Ø6 centre hole for the spline screw and driver |
 | Gear B | bore = tube OD + `bore_fit` (0.10 until the coupon says otherwise); 8 mm hub with a radial M3 grub screw and a captive M3 nut slot |
 | Tubes | K&S telescoping 1/8, 5/32, 3/16, 7/32, 1/4" (? which ones jes has) |
 
@@ -35,6 +35,24 @@ overhangs the whole case. A 2.0 deep recess would sink the gear 0.3 mm into
 the case; 1.2 leaves 0.5 mm clearance (checked against the CAD mesh).
 **Caliper the real horn before printing a batch:** disc OD, hole spacing,
 and how far its face stands above the case.
+
+**Vendor drawing (from jes, 2026-12-07) agrees; no gear changes.** "Main shaft metal
+rudder plate": Ø19.95 disc with a 2.5 flange (CAD: Ø20.0 × 2.5), and 4 × **M3 threaded**
+holes on Ø14 (the CAD's Ø2.5 holes are the M3 tap drill). So the gear screws are
+**M3x6 machine screws**, not self-tappers, and no longer than 6: they reach 2.4 into the
+2.5 flange. The Ø9 × 2.0 boss carries the 25T spline socket, so it faces the servo and
+the gear never touches it; the gear seats on the flat face around the Ø3.2 screw hole.
+The Ø20.3 recess gives 0.35 clearance on Ø19.95. The same holds for Plan B's pinion,
+which uses the same mount. Still to caliper:
+- the height of the horn face above the case (1.7 from CAD; the drawing doesn't give it)
+- the centre screw's head (the Ø6.0 hole clears up to about Ø5.8)
+- that the disc is round: the drawing shows a 12-sided outline, probably a drafting
+  artefact, but a real polygon 19.95 across flats would be 20.65 across corners and
+  would not enter the recess
+
+The "countershaft plate" is the idler horn on the servo's underside (Ø19.95, 2.1 flange,
+3.1 overall). The frames' Ø23 relief under each output axis is only 2 deep: **leave the
+idler horn off**, or deepen `axis_relief`'s pocket first.
 
 ## Print order
 
