@@ -38,8 +38,9 @@ centre_clear_d = 6.0;  // clears the spline screw head (<= Ø5.4), gives driver 
 a_thick       = recess_depth + screw_grip + 2.4;   // 7.2: head pocket 2.4 deep
 
 // ---- gear B: tube bore ----
-bore_d      = 4.76;   // brass tube OD (3/16" default); set per tube
-bore_fit    = 0.10;   // diametral allowance added to the tube OD (tune with coupon)
+bore_d      = 5.56;   // brass tube OD (7/32" default); set per tube
+bore_fit    = 0.30;   // diametral allowance added to the tube OD. From jes's printed coupon
+                      // (2026-12-07): both his tubes, 5/32" and 7/32", fit the +0.3 row
 hub_len     = 8;      // hub length beyond the gear web
 hub_wall    = 5;      // hub wall around the bore
 set_screw   = true;   // radial M3 grub screw + captive M3 nut slot in the hub

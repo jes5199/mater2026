@@ -122,9 +122,11 @@ def build(servo_stl, defs=(), perturb=""):
             dz = T(z=-1.0) if (perturb == "sink-servo" and i == 1) else np.eye(4)
             parts[f"sweepA{i}"] = ring(g["fp"]).transform((dz @ L["pinion"][i])[:3, :])
             parts[f"sweepB{i}"] = ring(g["fa"]).transform(L["arbor"][i][:3, :])
-            for x in (f"gearA{i}", f"gearB{i}", f"sweepA{i}", f"sweepB{i}", f"servo{i}"):
-                for y in (f"gearA{i}", f"gearB{i}", f"sweepA{i}", f"sweepB{i}"):
-                    EXEMPT.add(frozenset((x, y)))
+            # only a swept ring vs its own gear, its mate, and its mate's ring is exempt.
+            # The real pinion x arbor-gear pair is NOT: that is the mesh check itself.
+            for x, y in ((f"sweepA{i}", f"gearA{i}"), (f"sweepA{i}", f"gearB{i}"), (f"sweepA{i}", f"sweepB{i}"),
+                         (f"sweepB{i}", f"gearB{i}"), (f"sweepB{i}", f"gearA{i}")):
+                EXEMPT.add(frozenset((x, y)))
         return L, parts
     parts["base"] = to_manifold(load(stl("frame_base.stl"), np.eye(4)))
     parts["bridge"] = to_manifold(load(stl("frame_bridge.stl"), T(z=L["bridge_z"])))

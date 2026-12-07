@@ -206,7 +206,7 @@ module bridge_b() {
     }
 }
 
-B_TUBE_NAMES = ["3-16in", "7-32in"];
+B_TUBE_NAMES = ["5-32in", "7-32in"];
 function flat(M) = [for (r = M) each r];
 echo(str("LAYOUTB|", n_servos, "|", pcb_r, "|", clock_pieces, "|",
          [for (i = [0:n_servos - 1]) flat(b_M_servo(i))], "|",

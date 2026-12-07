@@ -107,8 +107,8 @@ lab(mid("controller"), -38, "motor controller\n12 mm, 18 mm at JST end", 122, -6
 lab(mid("led_board"), 60, "LED board", 95, 85)
 lab(mid("dial"), -66, "dial", 110, -80)
 lab(mid("screen"), 20, "AMOLED screen", 125, 45)
-lab(mid("hand0"), 2, "hands on\n3/16 + 7/32 tubes", 128, -25)
-lab(mid("post"), 0, "5/32 post", 105, -45)
+lab(mid("hand0"), 2, "hands on\n5/32 + 7/32 tubes", 128, -25)
+lab(mid("post"), 0, "1/8 post", 105, -45)
 
 # depth dimensions, from the wall face
 ytop = 95

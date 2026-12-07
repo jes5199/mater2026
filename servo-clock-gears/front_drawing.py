@@ -69,7 +69,7 @@ else:
 ax.add_patch(Circle((0, 0), r_p, fill=False, ls="-.", lw=0.7, ec="k"))
 ax.add_patch(Circle((0, 0), L["pcb_r"], fill=False, lw=2.0, ec="black"))
 # tube stack: concentric circles
-for d, lab in [(6.5, "bore Ø6.5"), (5.5563, "7/32"), (4.7625, "3/16"), (3.9688, "5/32 post")]:
+for d, lab in [(6.5, "bore Ø6.5"), (5.5563, "7/32"), (3.9688, "5/32"), (3.175, "1/8 post")]:
     ax.add_patch(Circle((0, 0), d / 2, fill=False, lw=0.6, ec="#8b4513"))
 
 def lab(x, y, t, tx, ty, **kw):
@@ -84,7 +84,7 @@ if PLAN_B:
     lab(cd, -4, "helical pinion on servo horn\n18T 45°, lower level", 62, -12)
     lab(-cd, -4, "helical pinion,\nupper level (nearer the dial)", -62, -12)
     lab(4, -7, f"arbor helical gears\n18T mn1 45°, PCD {2 * r_p:.1f}", -40, -28)
-    lab(0, 0, "tube stack: 5/32 post,\n3/16 gold, 7/32 hour", 30, -6)
+    lab(0, 0, "tube stack: 1/8 post,\n5/32 far hand, 7/32 near hand", 30, -6)
     lab(45, 25, "STS3215 on its side\n(axis parallel to wall)", 72, 48)
     lab(-45, 25, "STS3215 on its side", -72, 48)
     lab(20, -30.5, "motor controller 65×30\n(18 mm-deep end)", 40, -72)
@@ -92,7 +92,7 @@ else:
     lab(L["cd"], 18, f"servo gear A, lower level\n30T m1.5, PCD {2 * r_p:.0f}", 72, 40)
     lab(-L["cd"], 18, "servo gear A, upper level\n(nearer the dial)", -72, 40)
     lab(0, 19, "arbor gears B\n(hour + gold hand)", -20, 58)
-    lab(0, 0, "tube stack: 5/32 post,\n3/16 gold, 7/32 hour", 30, -6)
+    lab(0, 0, "tube stack: 1/8 post,\n5/32 far hand, 7/32 near hand", 30, -6)
     lab(L["cd"], -30, "STS3215 servo\n(behind gear)", 72, -42)
     lab(-L["cd"], -30, "STS3215 servo\n(behind gear)", -72, -42)
     lab(20, -30.5, "motor controller 65×30\n(18 mm-deep end)", 40, -72)

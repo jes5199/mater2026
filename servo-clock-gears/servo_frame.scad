@@ -2,7 +2,8 @@
 // different height so its gear A meshes with its own gear B in the stack.
 // Built for the planetary hour clock (github jes5199/planetaryhourclock2026):
 // its tube stack is a FIXED 5/32" post (holds the AMOLED, carries its wires),
-// the gold hand's 3/16" tube on it, the hour hand's 7/32" tube outside that.
+// the gold hand's tube on it, the hour hand's tube outside that. The clock repo says
+// 5/32" post, 3/16" and 7/32" tubes; jes's real hand tubes are 5/32" and 7/32" (see tube_ods).
 // +z points to the clock FRONT (the dial); looking from the front, +y is up.
 //
 //   frame_part = "base"    base plate: servo pockets/risers, arbor pillar, posts
@@ -29,8 +30,11 @@ frame_part = "scene";
 
 // ---- layout ----
 n_servos   = 2;
-tube_ods   = [4.7625, 5.5563];                 // turning tubes, level 0..N-1: 3/16" gold, 7/32" hour
-post_od    = 3.9688;                           // fixed 5/32" post inside them all
+tube_ods   = [3.9688, 5.5563];                 // turning tubes, level 0..N-1 (inner first). jes's real
+                                               // tubes: 5/32" = the hand FARTHER from the dial,
+                                               // 7/32" = the hand nearer the dial
+post_od    = 3.175;                            // fixed post inside them all: 1/8", the only stock size
+                                               // that goes inside 5/32" (ASSUMED: ask jes)
 angles     = [for (i = [0:n_servos - 1]) 360 / n_servos * i];   // where each servo's axis sits
 // which way each servo BODY points from its axis.  Radial-out (= angles) would reach r 83,
 // past the Ø146 dial; tangential, both pointing down, keeps everything inside r 73.
@@ -67,8 +71,9 @@ cable_win    = [[-5, -9.5], [2, 9.5]];    // servo-local x/y box: connector pins
 axis_relief  = 23;     // floor hole under the output axis: clears a bottom idler horn (Ø20)
 
 // ---- arbor supports ----
-bush_clear   = 0.30;   // diametral clearance, brass tube in a printed bushing
-post_fit     = 0.15;   // the fixed post: snug in the pillar, clamped by an M3 grub screw
+bush_clear   = 0.40;   // diametral clearance, brass tube turning in a printed bushing: the
+                       // coupon's slide fit (+0.3) plus 0.1 so it runs free
+post_fit     = 0.30;   // the fixed post in the pillar: the coupon's slide fit, clamped by an M3 grub screw
 pillar_d     = 14;
 axial_gap    = 0.5;    // between a gear hub and a bushing face
 pillar_top   = gear_z(0) - hub_len - axial_gap;
@@ -108,7 +113,7 @@ usb_keepout  = [[-62.5, -45.5], [-32.5, -35.5]];   // USB-C plug at the other (-
                                                     // (assumes the photo's up = the clock's up)
 screen_d     = 46;     // AMOLED module (SCREEN_R 23)
 screen_t     = 8;      // assumed
-// per LEVEL (level 0 = 3/16" gold hand, level 1 = 7/32" hour hand): the outer (hour) tube is
+// per LEVEL (level 0 = 5/32" gold hand, level 1 = 7/32" hour hand): the outer (hour) tube is
 // shorter, so the hour hand runs lowest; >= 2.5 above the dial clears the M2.5 screw heads
 hand_z       = [5.0, 3.0];   // hand underside above the dial face
 hand_len     = [64, 52];     // PLACEHOLDER hands: no geometry in the clock repo

@@ -19,8 +19,8 @@ Everything comes from one parametric OpenSCAD file, `servo_clock_gears.scad`
 | Backlash | 0.20 mm total (about 0.5° of hand slop) — FDM-friendly |
 | Face width | 6 mm |
 | Gear A | 7.2 thick; recess Ø20.3 × 1.2 deep; 4 × Ø3.4 on Ø14 PCD at 45° with Ø6.4 head counterbores (3.6 under the head → M3x6 machine screws reach 2.4 into the 2.5 horn's threaded holes); Ø6 centre hole for the spline screw and driver |
-| Gear B | bore = tube OD + `bore_fit` (0.10 until the coupon says otherwise); 8 mm hub with a radial M3 grub screw and a captive M3 nut slot |
-| Tubes | K&S telescoping 1/8, 5/32, 3/16, 7/32, 1/4" (? which ones jes has) |
+| Gear B | bore = tube OD + `bore_fit` (**0.30**, from jes's printed coupon: both his tubes fit the +0.3 row); 8 mm hub with a radial M3 grub screw and a captive M3 nut slot |
+| Tubes | jes's hand tubes: **5/32"** (the hand farther from the dial) inside **7/32"** (the hand nearer the dial). STLs exist for 1/8, 5/32, 3/16, 7/32, 1/4" |
 
 ## The horn, and why the recess is only 1.2 deep
 
@@ -65,7 +65,7 @@ idler horn off**, or deepen `axis_relief`'s pocket first.
 
 ```
 openscad -D 'part="A"' -o stl/gearA_sts3215_horn.stl servo_clock_gears.scad
-openscad -D 'part="B"' -D 'bore_d=4.76' -o stl/gearB_tube_3-16in.stl servo_clock_gears.scad
+openscad -D 'part="B"' -D 'bore_d=5.56' -o stl/gearB_tube_7-32in.stl servo_clock_gears.scad
 openscad -D 'part="coupon"' -o stl/bore_coupon.stl servo_clock_gears.scad
 ```
 
@@ -95,6 +95,18 @@ with its own gear B on the coaxial arbor, and mounts the clock's PCB stack
 AMOLED, carries its wires) → the gold hand's 3/16" tube → the hour hand's 7/32"
 tube. Level 0 (lower gear, hub down) is the gold hand; level 1 (upper gear, hub
 up) is the hour hand. Gear levels are 7.5 apart (6 face + 1.5 gap).
+
+**Tubes as built (jes, 2026-12-07, from the printed coupon):** the real hand tubes are
+**5/32"** (inner, the hand farther from the dial) and **7/32"** (outer, the hand nearer
+the dial), not the 3/16" + 7/32" the clock repo describes. Both fit the coupon's +0.3
+row, so `bore_fit = 0.30`. From that, the bridge bushing is +0.40 (so the tube runs free)
+and the post hole in the pillar is +0.30. Two things follow, both **assumed until jes
+confirms**:
+- The fixed post inside a 5/32" tube can only be **1/8"** (`post_od = 3.175`; 0.08
+  clearance in the 5/32"). Its bore is Ø2.46, down from Ø3.26, for the screen wires.
+- 5/32" inside 7/32" does **not** telescope: there is 0.88 mm of slop (3/16" is the size
+  that sits between them). The outer tube is then held only by the bridge bushing and
+  its gear. Short 3/16" sleeves in the ends of the 7/32" tube would fix that.
 
 | Part | Defaults |
 |---|---|
@@ -216,7 +228,7 @@ every part's 4×4 placement matrix, so the check and the renders can't drift. Be
 gears turn, each tooth ring is also checked as a swept annulus against everything but
 its own mate.
 
-Result: 26 parts, 305 pairs, 0 collisions; servos reach r 71.0, base r 72.6, dial r 73.06.
+Result: 26 parts, 315 pairs, 0 collisions; servos reach r 71.0, base r 72.6, dial r 73.06.
 `phase_search.py` turns each pinion through a tooth pitch: its clear band is about 1° wide
 (the backlash), and `b_phase` sits at its centre. Shown to fail:
 - mismatched helix hands: no clear phase at any angle, ≥ 11.5 mm³
@@ -227,7 +239,7 @@ Result: 26 parts, 305 pairs, 0 collisions; servos reach r 71.0, base r 72.6, dia
   to interleave, but the swept rings collide. That is why the swept rings are in the check.
 
 Files:
-- STLs in `stl/planB/`: `pinion`, `arbor0` (3/16"), `arbor1` (7/32"), `base_b`, `bridge_b`.
+- STLs in `stl/planB/`: `pinion`, `arbor0` (5/32" tube, bore Ø4.27, hub below the teeth), `arbor1` (7/32" tube, bore Ø5.86, hub above), `base_b`, `bridge_b`.
   Rebuild with `openscad -D 'frame_part="pinion"' -o stl/planB/pinion.stl servo_frame_b.scad`, etc.
 - Drawings: `planB_front_drawing.{png,svg}` and `planB_side_drawing.{png,svg}`
   (`front_drawing.py` / `side_drawing.py ... --scad servo_frame_b.scad`).
