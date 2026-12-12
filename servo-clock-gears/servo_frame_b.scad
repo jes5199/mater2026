@@ -214,6 +214,12 @@ echo(str("LAYOUTB|", n_servos, "|", pcb_r, "|", clock_pieces, "|",
          [for (i = [0:n_servos - 1]) flat(b_M_arbor(i))], "|",
          [for (i = [0:n_servos - 1]) B_TUBE_NAMES[i]], "|", b_phase, "|", bridge_z, "|", b_zc0, "|", b_sep,
          "|", [hg_ra, hg_rp - 1.25 * hg_mn, hg_fp, hg_fa]));
+// the axial stack, for stackup_drawing.py (z: base plate top = 0, +z toward the dial)
+echo(str("STACKB|", [for (i = [0:n_servos - 1]) gear_z(i)], "|", hub_len, "|", axial_gap, "|", pillar_top, "|",
+         bridge_z, "|", bridge_t, "|", pcb_standoff, "|", led_back_z, "|", led_t, "|", dial_back_z, "|", dial_t, "|",
+         screen_z, "|", screen_t, "|", hand_z, "|", hand_t, "|", tube_span, "|", post_span, "|", base_t, "|",
+         hg_fa, "|", tube_ods, "|", post_od, "|", hg_ra, "|", hg_cd, "|", [for (i = [0:n_servos - 1]) b_zc(i)], "|",
+         hub_wall, "|", bore_fit, "|", pillar_d, "|", wall_gap, "|", led_dial_gap));
 
 if (frame_part == "base_b") base_b();
 else if (frame_part == "bridge_b") bridge_b();
