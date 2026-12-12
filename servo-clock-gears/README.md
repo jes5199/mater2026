@@ -197,9 +197,12 @@ is exactly this gear: an 18-start worm is an 18-tooth 45° helical gear. Rejecte
 
 | depth from the wall (mm) | Plan A | Plan B | saved |
 |---|---|---|---|
-| LED board back | 89.2 | 70.0 | 19.2 |
-| dial front | 94.6 | 75.4 | 19.2 |
-| screen front (overall) | 110.1 | 90.9 | 19.2 |
+| LED board back | 89.2 | 72.0 | 17.2 |
+| dial front | 94.6 | 79.4 | 15.2 |
+| screen front (overall) | 110.1 | 94.9 | 15.2 |
+
+Plan B uses stock standoffs, 15 rear and 5 front; Plan A still has 13 and 3. With the same
+standoffs, Plan B is 19.2 thinner.
 
 Trade-offs, Plan B against Plan A:
 - **Printability:** good. Crossed helicals are plain helical spur gears (27° twist on the
@@ -248,15 +251,15 @@ Files:
 
 ### Plan B stack-up: tube lengths and standoffs
 
-`stackup_drawing.py planB_stackup [-D pcb_standoff=15]` draws `planB_stackup.png` (a section through
-the arbor, to scale) and prints the numbers, all from `servo_frame_b.scad`'s `STACKB` echo. With
-13 mm rear standoffs (the model's value):
+`stackup_drawing.py planB_stackup [-D var=value]` draws `planB_stackup.png` (a section through
+the arbor, to scale) and prints the numbers, all from `servo_frame_b.scad`'s `STACKB` echo. With the stock standoffs
+(15 rear, 5 front):
 
 | part | in the model | any length in | cut |
 |---|---|---|---|
-| 5/32" tube (gold hand) | 63.9 | 62.5–65.2 | 64.0 ± 0.5 |
-| 7/32" tube (hour hand) | 41.9 | 38.9–48.0 | 43.5 ± 4 |
-| 1/8" post | 72.9 (base back to screen back) | depends on how the screen mounts | |
+| 5/32" tube (gold hand) | 67.9 | 66.5–69.2 | 68.0 ± 0.5 |
+| 7/32" tube (hour hand) | 45.9 | 42.9–52.0 | 47.5 ± 4 |
+| 1/8" post | 76.9 (base back to screen back) | depends on how the screen mounts | |
 
 The gears are grub-screwed where the mesh puts them, so the tubes need not be exact. The window
 for each end is set by these rules:
@@ -266,9 +269,15 @@ for each end is set by these rules:
   0.4 short of the gold hand.
 
 The 7/32" top window is only 0.6 mm, so set that end at assembly. Both tubes and the post grow
-one-for-one with the standoffs: with 15 mm standoffs, add 2 to every length.
+one-for-one with the standoff lengths.
 
-Standoffs: the rear set (bridge to LED board) is 13 in the model, which is the controller's 12 + 1.
-At 13 the controller clears the bridge by 1.0 and J3 by 0.5. 13 is not a stock length; 15 is, and
-passes the check (8 goes red). The front set (LED board to dial) is 3, a guess ("a few mm"); the
-LED pins poke 1.5 out of the board's front.
+Standoffs: jes chose stock sizes.
+- Rear: M2.5 × 15 female-female, from the bridge to the LED board back. That is the controller's
+  12 + 3; the controller then clears the bridge by 2.1. 8 goes red in the check.
+- Front: M2.5 × 5 male-female, from the LED board to the dial back. The male stud passes through
+  the LED board into the rear standoff, and the dial screws on from the front. 5 is the shortest
+  length in the common kits. 3 mm F-F exists from catalogue makers (RAF M1250-2545-B, Harwin
+  R25-3000302), but it is not in the hobby kits, and it would leave about 1.5 mm of thread for
+  each screw.
+- The front length is not checked: the LED pins are not modelled, so a 1 mm front set still
+  passes. 5 clears the 1.5 mm pins by 3.5.

@@ -120,7 +120,11 @@ b_post_pts = [[0, 33], [42 * cos(215), 42 * sin(215)]];   // top: between the se
                        // lower left: its bridge arm passes under pinion 1, the post stays
                        // behind the motor controller and the USB-C keepout
 bridge_z   = gear_z(n_servos - 1) + hg_fa + hub_len + axial_gap;
-pcb_standoff = 13;
+// stock M2.5 standoffs (jes: "switch to stock standoff sizes"). Rear: 15 F-F, bridge -> LED board
+// back (the controller's 12 + 3). Front: 5 M-F, LED board -> dial back; its stud passes the LED
+// board into the rear one. 5 is the shortest size in the common kits and clears the LED pins (1.5).
+pcb_standoff = 15;
+led_dial_gap = 5;
 
 // ---- base ----
 b_end_t  = 4;          // end wall the servo's underside screws into
