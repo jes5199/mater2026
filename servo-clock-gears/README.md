@@ -260,7 +260,7 @@ the arbor, to scale) and prints the numbers, all from `servo_frame_b.scad`'s `ST
 |---|---|---|---|
 | 5/32" tube (gold hand) | 67.9 | 66.5–69.2 | 68.0 ± 0.5 |
 | 7/32" tube (hour hand) | 45.9 | 42.9–52.0 | 47.5 ± 4 |
-| 1/8" post | 76.9 (base back to screen back) | depends on how the screen mounts | |
+| post (size TBD, 3/32" assumed) | 81.9 (incl. a 5 mm ground stub behind the base, to the screen back) | 79.9–84.9 | front end depends on how the screen mounts |
 
 The gears are grub-screwed where the mesh puts them, so the tubes need not be exact. The window
 for each end is set by these rules:
@@ -282,3 +282,9 @@ Standoffs: jes chose stock sizes.
   each screw.
 - The front length is not checked: the LED pins are not modelled, so a 1 mm front set still
   passes. 5 clears the 1.5 mm pins by 3.5.
+
+**Cut sheet:** `cut_sheet.py planB_cut_sheet.pdf` writes `planB_cut_sheet.pdf`: US letter, drawn 1:1, with 50 mm and
+2 in check bars. It shows each tube, the post and both standoffs separately, each tube with its cut length and
+the window it may fall in. The numbers come from `stack_numbers.py`, which `stackup_drawing.py` also uses. The
+post is ground for the screen. It pokes `post_stub` = 5 mm out the back of the base so the ground lead can be
+soldered to it; 3 to 8 mm is fine, and 11 mm reaches the wall (the check goes red).

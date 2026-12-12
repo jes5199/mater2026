@@ -92,6 +92,8 @@ b_u      = [[0, -1, 0], [0, -1, 0]];   // pinion axis direction (servo -> pinion
 b_zc0    = 14.5;       // level 0 mid-face: pinion 0's lowest tooth clears the plate by 0.8
 b_sep    = 12;         // level spacing: each pinion clears the other level's gear by ~1 mm
 b_zc     = function(i) b_zc0 + i * b_sep;
+post_stub = 5;          // the fixed post pokes out the back of the base into the wall gap, so the
+                        // ground lead can be soldered to it (the post is the screen's ground)
 b_phase  = [1.5, 14.5];   // pinion turn on its horn that meshes: centre of the clear band (phase_search.py)
 
 rhat     = function(i) [cos(b_az[i]), sin(b_az[i]), 0];
@@ -128,6 +130,7 @@ pcb_standoff = 15;
 // would be near zero real clearance; +0.5 lets it spin free, even past a burr from his cuts
 bush_clear = 0.50;
 led_dial_gap = 5;
+post_span  = [-base_t - post_stub, screen_z];
 
 // ---- base ----
 b_end_t  = 4;          // end wall the servo's underside screws into
@@ -226,7 +229,7 @@ echo(str("STACKB|", [for (i = [0:n_servos - 1]) gear_z(i)], "|", hub_len, "|", a
          bridge_z, "|", bridge_t, "|", pcb_standoff, "|", led_back_z, "|", led_t, "|", dial_back_z, "|", dial_t, "|",
          screen_z, "|", screen_t, "|", hand_z, "|", hand_t, "|", tube_span, "|", post_span, "|", base_t, "|",
          hg_fa, "|", tube_ods, "|", post_od, "|", hg_ra, "|", hg_cd, "|", [for (i = [0:n_servos - 1]) b_zc(i)], "|",
-         hub_wall, "|", bore_fit, "|", pillar_d, "|", wall_gap, "|", led_dial_gap));
+         hub_wall, "|", bore_fit, "|", pillar_d, "|", wall_gap, "|", led_dial_gap, "|", post_stub));
 
 if (frame_part == "base_b") base_b();
 else if (frame_part == "bridge_b") bridge_b();

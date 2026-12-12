@@ -29,37 +29,19 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle
 import check_frame as cf
 
-cf.SCAD = os.path.join(cf.HERE, "servo_frame_b.scad")
+from stack_numbers import numbers, GRUB_R
 out = sys.argv[1]
 defs = [a for a in sys.argv[2:] if a != "-D"]
-f = [eval(x) for x in cf.echo_line(defs, "STACKB")]
-(gear_z, hub_len, axial_gap, pillar_top, bridge_z, bridge_t, pcb_standoff, led_back, led_t, dial_back, dial_t,
- screen_z, screen_t, hand_z, hand_t, tube_span, post_span, base_t, hg_fa, tube_ods, post_od, hg_ra, hg_cd, b_zc,
- hub_wall, bore_fit, pillar_d, wall_gap, led_dial_gap) = f
-dial_front = dial_back + dial_t
-hand_lo = [dial_front + h for h in hand_z]
-hand_hi = [h + hand_t for h in hand_lo]
-GRUB_R = 1.6
-
-# ---- windows ----
-bot = [(pillar_top + 0.2, gear_z[0] - hub_len / 2 - GRUB_R - 1.0),
-       (gear_z[0] + hg_fa + 0.5, gear_z[1] + hg_fa / 2)]
-top = [(hand_hi[0], screen_z - 0.5),
-       (hand_hi[1], hand_lo[0] - 0.4)]
+N = numbers(defs)
+globals().update(N)
 names = ['5/32" (gold hand, farther from the dial)', '7/32" (hour hand, nearer the dial)']
-rows = []
 for i in range(2):
-    nom = tube_span[i][1] - tube_span[i][0]
-    lo, hi = top[i][0] - bot[i][1], top[i][1] - bot[i][0]
-    assert lo < nom < hi + 1e-9 or abs(nom - hi) < 1e-9 or abs(nom - lo) < 1e-9, (i, lo, nom, hi)
-    cut = round((lo + hi) / 2 * 2) / 2
-    tol = np.floor((min(cut - lo, hi - cut) - 0.3) * 2) / 2
-    rows.append((nom, lo, hi, cut, tol))
+    nom, lo, hi, cut, tol = rows[i]
     print(f"tube {i} {names[i]}: model span z {tube_span[i][0]:.1f}..{tube_span[i][1]:.1f} = {nom:.1f} mm; "
           f"fits {lo:.1f}..{hi:.1f}; cut {cut:.1f} +/- {tol:.1f}  (bottom end z {bot[i][0]:.1f}..{bot[i][1]:.1f}, "
           f"top end z {top[i][0]:.1f}..{top[i][1]:.1f})")
-post_len = post_span[1] - post_span[0]
-print(f"post 1/8\": z {post_span[0]:.1f}..{post_span[1]:.1f} = {post_len:.1f} mm (base back face to the screen back)")
+print(f"post: z {post_span[0]:.1f}..{post_span[1]:.1f} = {post_len:.1f} mm (incl. the {post_stub:g} mm ground stub behind "
+      f"the base; fits {post_win[0]:.1f}..{post_win[1]:.1f})")
 print(f"standoffs: rear (bridge front -> LED board back) {pcb_standoff:.1f}; front (LED board -> dial back) {led_dial_gap:.1f}")
 print(f"wall -> dial front {dial_front + base_t + wall_gap:.1f}; wall -> screen front {screen_z + screen_t + base_t + wall_gap:.1f}")
 
@@ -112,7 +94,7 @@ for i, y in ((0, -52), (1, -46)):
     nom, lo, hi, cut, tol = rows[i]
     dim(*tube_span[i], y, f'{"5/32" if i == 0 else "7/32"} tube: {nom:.1f} in the model; '
         f'anything {lo:.1f}–{hi:.1f} fits → cut {cut:.1f} ± {tol:.1f}', dy=-1.0)
-dim(*post_span, -58, f'1/8 post {post_len:.1f} (base back → screen back)', dy=-1.0, c="#5a4005")
+dim(*post_span, -58, f'post {post_len:.1f} (incl. {post_stub:g} ground stub behind the base → screen back)', dy=-1.0, c="#5a4005")
 dim(bridge_z + bridge_t, led_back, 18, f"rear\nstandoffs\n{pcb_standoff:g}", dy=1.0, c="0.25")
 dim(led_back + led_t, dial_back, -24, f"front\nstandoffs\n{led_dial_gap:g}", dy=-1.0, c="0.25")
 dim(dial_front, hand_lo[1], 31, f"{hand_z[1]:g}", dy=0.6, c="0.25", fs=7)
