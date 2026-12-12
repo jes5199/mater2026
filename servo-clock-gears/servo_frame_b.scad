@@ -124,6 +124,9 @@ bridge_z   = gear_z(n_servos - 1) + hg_fa + hub_len + axial_gap;
 // back (the controller's 12 + 3). Front: 5 M-F, LED board -> dial back; its stud passes the LED
 // board into the rear one. 5 is the shortest size in the common kits and clears the LED pins (1.5).
 pcb_standoff = 15;
+// the 7/32" hour tube RUNS in the bridge: jes found the +0.3 gear bores "firm by hand", so +0.4
+// would be near zero real clearance; +0.5 lets it spin free, even past a burr from his cuts
+bush_clear = 0.50;
 led_dial_gap = 5;
 
 // ---- base ----

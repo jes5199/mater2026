@@ -99,8 +99,9 @@ up) is the hour hand. Gear levels are 7.5 apart (6 face + 1.5 gap).
 **Tubes as built (jes, 2026-12-07, from the printed coupon):** the real hand tubes are
 **5/32"** (inner, the hand farther from the dial) and **7/32"** (outer, the hand nearer
 the dial), not the 3/16" + 7/32" the clock repo describes. Both fit the coupon's +0.3
-row, so `bore_fit = 0.30`. From that, the bridge bushing is +0.40 (so the tube runs free)
-and the post hole in the pillar is +0.30. Two things follow, both **assumed until jes
+row, so `bore_fit = 0.30` (jes: "firm by hand"). The Plan A bridge bushing is +0.40; Plan B's
+is +0.50, because firm at +0.3 leaves little real clearance at +0.4 for a tube that must spin.
+The post hole in the pillar is +0.30. Two things follow, both **assumed until jes
 confirms**:
 - The fixed post inside a 5/32" tube can only be **1/8"** (`post_od = 3.175`; 0.08
   clearance in the 5/32"). Its bore is Ø2.46, down from Ø3.26, for the screen wires.
@@ -242,7 +243,7 @@ Result: 26 parts, 315 pairs, 0 collisions; servos reach r 71.0, base r 72.6, dia
   to interleave, but the swept rings collide. That is why the swept rings are in the check.
 
 Files:
-- STLs in `stl/planB/`: `pinion`, `arbor0` (5/32" tube, bore Ø4.27, hub below the teeth), `arbor1` (7/32" tube, bore Ø5.86, hub above), `base_b`, `bridge_b`.
+- STLs in `stl/planB/`: `pinion`, `arbor0` (5/32" tube, bore Ø4.27, hub below the teeth), `arbor1` (7/32" tube, bore Ø5.86, hub above), `base_b`, `bridge_b` (7/32" bushing Ø6.06, +0.5).
   Rebuild with `openscad -D 'frame_part="pinion"' -o stl/planB/pinion.stl servo_frame_b.scad`, etc.
 - Drawings: `planB_front_drawing.{png,svg}` and `planB_side_drawing.{png,svg}`
   (`front_drawing.py` / `side_drawing.py ... --scad servo_frame_b.scad`).
