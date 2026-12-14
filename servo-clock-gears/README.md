@@ -288,3 +288,7 @@ Standoffs: jes chose stock sizes.
 the window it may fall in. The numbers come from `stack_numbers.py`, which `stackup_drawing.py` also uses. The
 post is ground for the screen. It pokes `post_stub` = 5 mm out the back of the base so the ground lead can be
 soldered to it; 3 to 8 mm is fine, and 11 mm reaches the wall (the check goes red).
+
+**Mechanism only:** `planB_mechanism_3d.png` (labelled) and `planB_mechanism_3d_raw.png` show just the servos,
+gears, tubes, hands and dial (see-through). They come from `gears_only_scene_b.scad`, rendered with:
+`xvfb-run -a openscad -o out.png -D 'servo_stl="…"' -D dial_alpha=0.55 --camera=-240,-150,-40,0,-40,0 --viewall --autocenter --imgsize=1600,1300 --colorscheme=Tomorrow --projection=p gears_only_scene_b.scad`
