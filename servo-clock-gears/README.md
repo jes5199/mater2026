@@ -1,6 +1,9 @@
 # servo-clock-gears
 
-1:1 spur gear pair to drive clock hands from a Feetech **STS3215-12V** servo:
+1:1 spur gear pair to drive clock hands from a Waveshare **ST3215 (7.4 V version)** servo,
+run from a 7.2–7.4 V servo supply (jes, 2026-12-27; earlier notes said STS3215-12V). The
+ST3215 is Waveshare's STS3215: the 7.4 V and 12 V versions share the case, spline and
+Ø20 horn, so none of the geometry here changes:
 
 - **Gear A** bolts onto the servo's stock **Ø20 round disc horn** through its
   four screw holes, centred on the disc by a shallow recess.
