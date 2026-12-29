@@ -7,8 +7,9 @@ computes the boolean intersection volume and the minimum gap with manifold3d.
 
     check_frame.py SERVO_STL [--scad servo_frame_b.scad] [--perturb NAME] [-D var=value ...]
 
---scad picks the plan: servo_frame.scad (Plan A, servos upright, spur gears; default) or
-servo_frame_b.scad (Plan B, servos on their sides, crossed helical gears). Plan B's
+--scad picks the plan: servo_frame.scad (Plan A, servos upright, spur gears; default),
+servo_frame_b.scad (Plan B, servos on their sides, crossed helical gears) or
+servo_frame_c.scad (Plan C: Plan A re-solved for the pre-cut tubes, STLs in stl/planC/). Plan B's
 layout line carries each part's 4x4 placement matrix, so the checker and the scene
 use the very same transforms.
 
@@ -128,8 +129,13 @@ def build(servo_stl, defs=(), perturb=""):
                          (f"sweepB{i}", f"gearB{i}"), (f"sweepB{i}", f"gearA{i}")):
                 EXEMPT.add(frozenset((x, y)))
         return L, parts
-    parts["base"] = to_manifold(load(stl("frame_base.stl"), np.eye(4)))
-    parts["bridge"] = to_manifold(load(stl("frame_bridge.stl"), T(z=L["bridge_z"])))
+    planC = SCAD.endswith("_c.scad")
+    if planC:     # Plan C: own base/bridge, press-fit gear B per level (hub lengths differ)
+        parts["base"] = to_manifold(load(stl("planC/base.stl"), np.eye(4)))
+        parts["bridge"] = to_manifold(load(stl("planC/bridge.stl"), T(z=L["bridge_z"])))
+    else:
+        parts["base"] = to_manifold(load(stl("frame_base.stl"), np.eye(4)))
+        parts["bridge"] = to_manifold(load(stl("frame_bridge.stl"), T(z=L["bridge_z"])))
     for i in range(L["n"]):
         th = L["angles"][i]; cx, cy = L["cd"] * np.cos(np.radians(th)), L["cd"] * np.sin(np.radians(th))
         dz = -1.0 if (perturb == "sink-servo" and i == 1) else 0.0
@@ -139,7 +145,8 @@ def build(servo_stl, defs=(), perturb=""):
         phase = 0 if perturb == "no-phase" else L["half_tooth"]
         down = L["hub"][i] < 0
         M = T(z=L["gear_z"][i] + (6 if down else 0)) @ Rz(th + 180 + phase) @ (Mz() if down else np.eye(4))
-        parts[f"gearB{i}"] = to_manifold(load(stl(f"gearB_tube_{B_STL[round(L['tubes'][i], 2)]}.stl"), M))
+        gb = stl(f"planC/gearB{i}.stl") if planC else stl(f"gearB_tube_{B_STL[round(L['tubes'][i], 2)]}.stl")
+        parts[f"gearB{i}"] = to_manifold(load(gb, M))
     # the clock in front: boards, standoffs, motor controller, J3, screen, post, tubes, hands
     with tempfile.TemporaryDirectory() as d:
         for name in L["pieces"]:

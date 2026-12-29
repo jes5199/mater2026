@@ -97,20 +97,20 @@ module gear_A() {
     }
 }
 
-module gear_B(tube = bore_d) {      // tube: OD of the brass tube it goes on
+module gear_B(tube = bore_d, hl = hub_len) {   // tube: OD of the brass tube it goes on; hl: hub length
     bd = tube + bore_fit;
     hub_d = bd + 2 * hub_wall;
     difference() {
         union() {
             spur(module_m, teeth, b_web, backlash);
-            cylinder(d = hub_d, h = b_web + hub_len);
+            cylinder(d = hub_d, h = b_web + hl);
         }
-        translate([0, 0, -1]) cylinder(d = bd, h = b_web + hub_len + 2);
-        if (set_screw) translate([0, 0, b_web + hub_len / 2]) rotate([0, 90, 0]) {
+        translate([0, 0, -1]) cylinder(d = bd, h = b_web + hl + 2);
+        if (set_screw) translate([0, 0, b_web + hl / 2]) rotate([0, 90, 0]) {
             cylinder(d = 3.2, h = hub_d);                       // M3 grub screw
             // captive M3 nut slot (5.7 AF, 2.6 thick), open to the top
             translate([0, 0, bd / 2 + 1.0])
-                hull() for (dx = [0, hub_len]) translate([-dx, 0, 0])
+                hull() for (dx = [0, hl]) translate([-dx, 0, 0])
                     cylinder(d = 6.6, h = 2.7, $fn = 6);   // 5.7 AF
         }
     }

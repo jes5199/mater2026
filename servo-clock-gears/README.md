@@ -295,3 +295,39 @@ soldered to it; 3 to 8 mm is fine, and 11 mm reaches the wall (the check goes re
 **Mechanism only:** `planB_mechanism_3d.png` (labelled) and `planB_mechanism_3d_raw.png` show just the servos,
 gears, tubes, hands and dial (see-through). They come from `gears_only_scene_b.scad`, rendered with:
 `xvfb-run -a openscad -o out.png -D 'servo_stl="…"' -D dial_alpha=0.55 --camera=-240,-150,-40,0,-40,0 --viewall --autocenter --imgsize=1600,1300 --colorscheme=Tomorrow --projection=p gears_only_scene_b.scad`
+
+## Plan C: axial servos, spur gears, sized to the pre-cut tubes (2026-12-29)
+
+`servo_frame_c.scad` (scene `frame_scene_c.scad`, STLs in `stl/planC/`). This is Plan A's layout
+re-solved around jes's pre-cut hand tubes, **5/32" × 54** (minute, inner) and **7/32" × 39**
+(hour, outer). Plans A and B are untouched.
+
+- Each tube stands **2.9 mm past its hand's top face** (the glue joint); hands are 1 mm thick.
+  The hour hand is 3.0 above the dial, the minute hand 7.5 (it clears the hour tube's end by 0.6).
+- Both arbor gears are **press-fit** at the printed `bore_fit` +0.30, with no grub screws (jes: "the
+  press fit was quite solid"). Gear B0's hub points down 8, gear B1's up 4. Grip: 8 mm on the 54,
+  9 mm on the 39. Each tube's bottom has ±2.0 mm of window, so cut or glue errors up to 2 mm fit
+  (the `STACKC` echo; an `assert` fails the build if a tube leaves its window).
+- Heights above the base top: gear teeth at 35.2 / 42.7, bridge 53.2 (5 thick), **printed rear
+  spacer 12.2**, LED board back 70.4, **printed front spacer 3.0**, dial front 75.8. The tube tops
+  are about 101 mm from the wall.
+- Servo bodies point **up**. The **motor controller** (Waveshare servo driver, 65 × 30, Ø3 holes
+  on 58 × 23) lies flat on the base below the arbor on 4 printed bosses (Ø6 × 4, M2.5
+  self-tappers). Its antenna edge faces 6 o'clock with nothing in front of it, and its USB-C
+  faces the arbor (12 mm clear: use a right-angle plug). The DC jack and servo JSTs are on its
+  right short end. The lower bridge post moved to 250°, r 64, off the antenna.
+- **Circular back plate**, r 72, concentric with the dial (r 73.06).
+- No screen or post this rev; the pillar keeps its post bore for later.
+- `check_frame.py … --scad servo_frame_c.scad`: 20 parts, 0 collisions, all inside the dial;
+  `--perturb sink-servo` fails it (1 collision), as it should.
+
+![Plan C](planC_preview.png)
+
+| Plan C print | Notes |
+|---|---|
+| `stl/planC/base.stl` (Ø144 × 67) | circular back, servo pockets, pillar, both bridge posts, controller bosses, keyhole pads |
+| `stl/planC/bridge.stl` | flat; bushes the 7/32" tube, M3 self-tappers into the posts |
+| `stl/planC/gearB0.stl` | 5/32" bore, hub 8; teeth side down |
+| `stl/planC/gearB1.stl` | 7/32" bore, hub 4; teeth side down |
+| `stl/gearA_sts3215_horn.stl` × 2 | unchanged (recess side down) |
+| `stl/planC/spacers.stl` | 4 × 12.2 rear + 4 × 3.0 front, Ø5, for M2.5 × 25 screws from the dial front, nuts behind the bridge |
