@@ -167,6 +167,14 @@ kh_shank_w   = 4.6;
 kh_travel    = 8;      // the screw ends at the top of the slot
 kh_lip       = 2.5;    // material between the wall and the screw head
 kh_head_h    = 4.5;    // head pocket depth behind the lip
+// Plan C: the pads are SEPARATE prints (so the base prints flat, back face down, no supports),
+// each held by M3 x 10 self-tappers from the plate's front (counterbored flush) plus glue.
+// Keyhole pads grow to a 16-wide stadium that fully encloses the head pocket, with a screw
+// below and above the keyhole so they can't turn; the plain pad takes one screw.
+kh_pad_y     = [-12, 19.5];                    // keyhole pad extent along y, pad-local
+pad_screws   = function(p) p[2] == 1 ? [[0, -8.5], [0, 16]] : [[0, 0]];
+pad_cb_d     = 6.2;    // M3 head counterbore in the plate front
+pad_cb_h     = 2;      // leaves 2 of plate under the head: M3 x 10 = 2 + 6 into the pad + 2 spare
 wall_z       = -base_t - wall_gap;
 
 servo_stl  = "";       // path to the STS3215 CAD mesh (scene only; not in the repo)
@@ -200,7 +208,6 @@ module base() {
                     footprint2d(pocket_clear);
                 }
             }
-            for (p = wall_pads) translate([p[0], p[1], wall_z]) cylinder(d = pad_d, h = wall_gap + 0.01);
             cylinder(d = pillar_d, h = pillar_top);                     // arbor pillar
             for (k = [0:len(post_angles) - 1]) rotate(post_angles[k]) translate([post_rs[k], 0, 0])    // bridge posts
                 cylinder(d = post_d, h = bridge_z);
@@ -232,10 +239,10 @@ module base() {
         for (sx = [-1, 1], sy = [-1, 1]) translate(concat(ctrl_centre + [sx * ctrl_holes[0], sy * ctrl_holes[1]] / 2, [-1]))
             cylinder(d = ctrl_pilot, h = ctrl_lift + 2);
         // keyholes: head goes in the round hole, the clock drops so the shank rides up the slot
-        for (p = wall_pads) if (p[2] == 1) translate([p[0], p[1], wall_z]) {
-            translate([0, 0, -1]) cylinder(d = kh_head_d, h = kh_lip + kh_head_h + 1);
-            translate([0, 0, -1]) hull() for (dy = [0, kh_travel]) translate([0, dy, 0]) cylinder(d = kh_shank_w, h = kh_lip + 1.01);
-            translate([0, 0, kh_lip]) hull() for (dy = [0, kh_travel]) translate([0, dy, 0]) cylinder(d = kh_head_d, h = kh_head_h);
+        // pad screws: clearance through the plate, heads counterbored into its front face
+        for (p = wall_pads, q = pad_screws(p)) translate([p[0] + q[0], p[1] + q[1], -base_t - 1]) {
+            cylinder(d = m3_clear, h = base_t + 2);
+            translate([0, 0, 1 + base_t - pad_cb_h]) cylinder(d = pad_cb_d, h = pad_cb_h + 1);
         }
     }
 }
@@ -258,6 +265,18 @@ module bridge() {
             cube([j3_box[1][0] - j3_box[0][0] + 1, j3_box[1][1] - j3_box[0][1] + 1, bridge_t + 2]);
         for (k = [0:len(post_angles) - 1]) rotate(post_angles[k]) translate([post_rs[k], 0, -1]) cylinder(d = m3_clear, h = bridge_t + 2);
     }
+}
+
+// one wall pad, pad-local: z 0 = the wall face, z wall_gap = the plate's back face
+module wall_pad(p) difference() {
+    if (p[2] == 1) hull() for (y = [kh_pad_y[0] + pad_d / 2, kh_pad_y[1] - pad_d / 2]) translate([0, y, 0]) cylinder(d = pad_d, h = wall_gap);
+    else cylinder(d = pad_d, h = wall_gap);
+    if (p[2] == 1) {
+        translate([0, 0, -1]) cylinder(d = kh_head_d, h = kh_lip + kh_head_h + 1);
+        translate([0, 0, -1]) hull() for (dy = [0, kh_travel]) translate([0, dy, 0]) cylinder(d = kh_shank_w, h = kh_lip + 1.01);
+        translate([0, 0, kh_lip]) hull() for (dy = [0, kh_travel]) translate([0, dy, 0]) cylinder(d = kh_head_d, h = kh_head_h);
+    }
+    for (q = pad_screws(p)) translate([q[0], q[1], 2]) cylinder(d = m3_pilot, h = wall_gap);   // M3 pilot, blind
 }
 
 // tube spans (z from, z to): the fixed post, then each turning tube (gear end -> its hand)
@@ -297,6 +316,7 @@ module hand(i) translate([0, 0, dial_front_z + hand_z[i]]) rotate(90 + 60 * i)
 
 // the clock in front of the frame, as separate named pieces (scene + checker)
 module clock_piece(name) {
+    if (name == "wall_pads") for (p = wall_pads) translate([p[0], p[1], wall_z]) wall_pad(p);
     if (name == "wall") translate([-120, -120, wall_z - 5]) cube([240, 240, 5]);
     if (name == "standoffs_rear") standoffs(bridge_z + bridge_t, led_back_z);
     if (name == "led_board") board(led_back_z, led_t);
@@ -319,7 +339,7 @@ module clock_piece(name) {
         if (name == str("hand", i)) hand(i);
     }
 }
-clock_pieces = concat(["wall", "standoffs_rear", "led_board", "controller", "usb_c", "j3", "standoffs_front", "dial"],
+clock_pieces = concat(["wall", "wall_pads", "standoffs_rear", "led_board", "controller", "usb_c", "j3", "standoffs_front", "dial"],
                       [for (i = [0:n_servos - 1]) str("tube", i)], [for (i = [0:n_servos - 1]) str("hand", i)]);
 piece = "";            // frame_part = "piece": export one clock piece (used by the checker)
 
@@ -332,6 +352,8 @@ echo(str("LAYOUT|", n_servos, "|", cd, "|", angles, "|", [for (i = [0:n_servos -
 if (frame_part == "base") base();
 else if (frame_part == "bridge") bridge();
 else if (frame_part == "piece") clock_piece(piece);
+else if (frame_part == "pads")       // the 3 wall pads, printed wall face down
+    for (k = [0:len(wall_pads) - 1]) translate([k * 22, 0, 0]) wall_pad(wall_pads[k]);
 else if (frame_part == "spacers")    // Plan C printed spacers, 4 rear + 4 front, for M2.5 x 25 screws
     for (k = [0:3]) for (f = [0, 1]) translate([k * 9, f * 9, 0]) difference() {
         cylinder(d = spacer_d, h = f == 0 ? pcb_standoff : led_dial_gap, $fn = 48);

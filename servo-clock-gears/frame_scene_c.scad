@@ -8,7 +8,7 @@ frame_part = "none";
 show_clock = true;    // false: frame, servos and gears only
 B_NAMES = ["1-8in", "5-32in", "3-16in", "7-32in", "1-4in"];
 B_ODS = [3.18, 3.97, 4.76, 5.56, 6.35];
-CLOCK_COLOURS = [["standoffs_rear", "silver"], ["led_board", "darkolivegreen"], ["controller", "royalblue"],
+CLOCK_COLOURS = [["wall_pads", "lightsteelblue"], ["standoffs_rear", "silver"], ["led_board", "darkolivegreen"], ["controller", "royalblue"],
                  ["usb_c", [1, 0.3, 0.3, 0.6]], ["j3", "white"], ["standoffs_front", "silver"], ["dial", [0.08, 0.08, 0.09]],
                  ["tube0", "darkgoldenrod"],
                  ["tube1", "goldenrod"], ["hand0", "gold"], ["hand1", "whitesmoke"]];
