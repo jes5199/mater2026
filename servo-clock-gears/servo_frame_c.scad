@@ -133,6 +133,11 @@ ctrl_lift    = 4;          // bosses: board underside above the plate (clears it
 ctrl_boss_d  = 6;
 ctrl_pilot   = 2.2;        // M2.5 self-tapper
 back_r       = 72;         // circular back plate radius (dial r 73.06)
+post_spig_d  = 6;          // Plan C separate parts: bridge-post spigot and its plate socket
+post_sock    = 2;
+riser_key    = 1;          // riser key depth into the plate's locating recess
+part_fit     = 0.3;        // diametral / total clearance for the spigots and the riser key
+riser_screws = [[-10, 6], [-10, -6]];   // servo-local, in the solid riser, clear of the M2s and the cable window
 spacer_d     = 5;          // printed spacers replace the stock standoffs (jes OK)
 spacer_hole  = 2.9;        // M2.5 clearance
 ctrl_depth   = 12;     // jes: "mostly 12mm tall"
@@ -200,17 +205,23 @@ module base() {
             // controller bosses (M2.5 self-tappers), on the ASSUMED 58 x 23 hole centres
             for (sx = [-1, 1], sy = [-1, 1]) translate(ctrl_centre + [sx * ctrl_holes[0], sy * ctrl_holes[1]] / 2)
                 cylinder(d = ctrl_boss_d, h = ctrl_lift);
-            for (i = [0:n_servos - 1]) at_servo(i) {
-                // riser up to this servo's floor, then the pocket wall
-                if (floor_z(i) > 0) linear_extrude(floor_z(i)) footprint2d(pocket_clear + wall);
-                translate([0, 0, floor_z(i)]) linear_extrude(wall_h) difference() {
-                    footprint2d(pocket_clear + wall);
-                    footprint2d(pocket_clear);
-                }
+            // the plate keeps only SHORT features: servo 0's 8 mm pocket wall (servo 1's raised
+            // pocket is the separate riser), the 4 mm controller bosses and the arbor pillar
+            for (i = [0:n_servos - 1]) if (floor_z(i) == 0) at_servo(i) linear_extrude(wall_h) difference() {
+                footprint2d(pocket_clear + wall);
+                footprint2d(pocket_clear);
             }
             cylinder(d = pillar_d, h = pillar_top);                     // arbor pillar
-            for (k = [0:len(post_angles) - 1]) rotate(post_angles[k]) translate([post_rs[k], 0, 0])    // bridge posts
-                cylinder(d = post_d, h = bridge_z);
+        }
+        // Plan C: the bridge posts and servo 1's riser are separate prints. Each post's spigot
+        // drops into a socket, the riser into a 1 mm locating recess; M3s from the back hold them.
+        for (k = [0:len(post_angles) - 1]) rotate(post_angles[k]) translate([post_rs[k], 0, 0]) {
+            translate([0, 0, -post_sock]) cylinder(d = post_spig_d + part_fit, h = post_sock + 1);
+            translate([0, 0, -base_t - 1]) cylinder(d = m3_clear, h = base_t + 2);
+        }
+        for (i = [0:n_servos - 1]) if (floor_z(i) > 0) at_servo(i) {
+            translate([0, 0, -riser_key]) linear_extrude(riser_key + 1) footprint2d(pocket_clear + wall + part_fit / 2);
+            for (q = riser_screws) translate([q[0], q[1], -base_t - 1]) cylinder(d = m3_clear, h = base_t + 2);
         }
         // the fixed post, all the way through (its wires leave out the back)
         translate([0, 0, -base_t - 1]) cylinder(d = post_od + post_fit, h = pillar_top + base_t + 2);
@@ -226,14 +237,13 @@ module base() {
                 cube([cable_win[1][0] - cable_win[0][0], cable_win[1][1] - cable_win[0][1], floor_z(i) + base_t + 2]);
             // relief under the output axis (idler horn turns with the output)
             translate([s_axis_x, 0, floor_z(i) - 2]) cylinder(d = axis_relief, h = 3);
-            // M2 screws up into the servo underside, heads counterbored from below
+            // M2 screws up into the servo underside, heads counterbored from below (for the riser,
+            // the plate gets a head-size hole and the riser carries the rest of the counterbore)
             for (h = m2_holes) translate([h[0], h[1], -base_t - 1]) {
                 cylinder(d = m2_clear, h = floor_z(i) + base_t + 2);
                 cylinder(d = m2_head_d, h = 1 + floor_z(i) + base_t - under_screw);
             }
         }
-        for (k = [0:len(post_angles) - 1]) rotate(post_angles[k]) translate([post_rs[k], 0, bridge_z - 12])
-            cylinder(d = m3_pilot, h = 13);
         for (m = mount_xy) translate([m[0], m[1], -base_t - 1])
             cylinder(d = m3_clear, h = base_t + 2);
         for (sx = [-1, 1], sy = [-1, 1]) translate(concat(ctrl_centre + [sx * ctrl_holes[0], sy * ctrl_holes[1]] / 2, [-1]))
@@ -245,6 +255,34 @@ module base() {
             translate([0, 0, 1 + base_t - pad_cb_h]) cylinder(d = pad_cb_d, h = pad_cb_h + 1);
         }
     }
+}
+
+// bridge post, standing on the plate top (z 0); its spigot drops into the plate's socket
+module bridge_post() difference() {
+    union() {
+        cylinder(d = post_d, h = bridge_z);
+        translate([0, 0, -post_sock + 0.2]) cylinder(d = post_spig_d, h = post_sock);   // 0.2 short: the shoulder seats
+    }
+    translate([0, 0, bridge_z - 12]) cylinder(d = m3_pilot, h = 13);       // bridge screw
+    translate([0, 0, -post_sock - 1]) cylinder(d = m3_pilot, h = 11);     // M3 x 12 from the plate's back
+}
+// servo i's riser, servo-local coords (pocket floor at floor_z(i)); its key sits in the plate's recess
+module riser(i) difference() {
+    union() {
+        translate([0, 0, -riser_key]) linear_extrude(floor_z(i) + riser_key) footprint2d(pocket_clear + wall);   // seats on the recess floor
+        translate([0, 0, floor_z(i)]) linear_extrude(wall_h) difference() {
+            footprint2d(pocket_clear + wall);
+            footprint2d(pocket_clear);
+        }
+    }
+    translate([cable_win[0][0], cable_win[0][1], -riser_key - 1])
+        cube([cable_win[1][0] - cable_win[0][0], cable_win[1][1] - cable_win[0][1], floor_z(i) + riser_key + 2]);
+    translate([s_axis_x, 0, floor_z(i) - 2]) cylinder(d = axis_relief, h = 3);
+    for (h = m2_holes) translate([h[0], h[1], -riser_key - 1]) {
+        cylinder(d = m2_clear, h = floor_z(i) + riser_key + 2);
+        cylinder(d = m2_head_d, h = 1 + riser_key + floor_z(i) - under_screw);
+    }
+    for (q = riser_screws) translate([q[0], q[1], -riser_key - 1]) cylinder(d = m3_pilot, h = 1 + riser_key + floor_z(i) - 0.5);   // blind: 0.5 skin under the servo
 }
 
 module bridge() {
@@ -316,6 +354,8 @@ module hand(i) translate([0, 0, dial_front_z + hand_z[i]]) rotate(90 + 60 * i)
 
 // the clock in front of the frame, as separate named pieces (scene + checker)
 module clock_piece(name) {
+    if (name == "posts") for (k = [0:len(post_angles) - 1]) rotate(post_angles[k]) translate([post_rs[k], 0, 0]) bridge_post();
+    if (name == "risers") for (i = [0:n_servos - 1]) if (floor_z(i) > 0) translate([0, 0, 0]) at_servo(i) riser(i);
     if (name == "wall_pads") for (p = wall_pads) translate([p[0], p[1], wall_z]) wall_pad(p);
     if (name == "wall") translate([-120, -120, wall_z - 5]) cube([240, 240, 5]);
     if (name == "standoffs_rear") standoffs(bridge_z + bridge_t, led_back_z);
@@ -339,7 +379,7 @@ module clock_piece(name) {
         if (name == str("hand", i)) hand(i);
     }
 }
-clock_pieces = concat(["wall", "wall_pads", "standoffs_rear", "led_board", "controller", "usb_c", "j3", "standoffs_front", "dial"],
+clock_pieces = concat(["wall", "wall_pads", "posts", "risers", "standoffs_rear", "led_board", "controller", "usb_c", "j3", "standoffs_front", "dial"],
                       [for (i = [0:n_servos - 1]) str("tube", i)], [for (i = [0:n_servos - 1]) str("hand", i)]);
 piece = "";            // frame_part = "piece": export one clock piece (used by the checker)
 
@@ -352,6 +392,9 @@ echo(str("LAYOUT|", n_servos, "|", cd, "|", angles, "|", [for (i = [0:n_servos -
 if (frame_part == "base") base();
 else if (frame_part == "bridge") bridge();
 else if (frame_part == "piece") clock_piece(piece);
+else if (frame_part == "posts")      // print top face down (spigot up)
+    for (k = [0:len(post_angles) - 1]) translate([k * 16, 0, bridge_z]) mirror([0, 0, 1]) bridge_post();
+else if (frame_part == "riser1") translate([0, 0, riser_key]) riser(1);   // key face down
 else if (frame_part == "pads")       // the 3 wall pads, printed wall face down
     for (k = [0:len(wall_pads) - 1]) translate([k * 22, 0, 0]) wall_pad(wall_pads[k]);
 else if (frame_part == "spacers")    // Plan C printed spacers, 4 rear + 4 front, for M2.5 x 25 screws

@@ -318,15 +318,18 @@ re-solved around jes's pre-cut hand tubes, **5/32" × 54** (minute, inner) and *
   right short end. The lower bridge post moved to 250°, r 64, off the antenna.
 - **Circular back plate**, r 72, concentric with the dial (r 73.06).
 - No screen or post this rev; the pillar keeps its post bore for later.
-- The wall pads are separate prints (Plan A's pads hung off the back, so that base needed supports).
-- `check_frame.py … --scad servo_frame_c.scad`: 21 parts (pads included), 0 collisions, all inside the dial;
+- The wall pads, both bridge posts and servo 1's riser are separate prints, so the base is a flat plate
+  (Plan A's pads hung off the back, so that base needed supports).
+- `check_frame.py … --scad servo_frame_c.scad`: 23 parts (pads, posts and riser included), 0 collisions, all inside the dial;
   `--perturb sink-servo` fails it (1 collision), as it should.
 
 ![Plan C](planC_preview.png)
 
 | Plan C print | Notes |
 |---|---|
-| `stl/planC/base.stl` (Ø144 × 57) | prints flat, back face down, no supports: circular back, servo pockets, pillar, both bridge posts, controller bosses |
+| `stl/planC/base.stl` (Ø144 × 31) | a flat plate, back face down, no supports. It keeps only short features: servo 0's 8 mm pocket wall, the 4 mm controller bosses and the Ø14 arbor pillar (26.7) |
+| `stl/planC/posts.stl` | the 2 bridge posts (Ø10 × 53.2), top face down. Each has a Ø6 × 1.8 spigot that drops into a 2 mm socket in the plate: the spigot centres it and the flat Ø10 shoulder, pulled down by an M3 × 12 from the plate's back, holds it square. The bridge screwed to both tops ties them too |
+| `stl/planC/riser1.stl` | servo 1's 7.5 riser with its pocket wall, key face down. Its whole footprint drops 1 mm into a matching recess in the plate (+0.3), so it can't shift or turn; 2 × M3 × 10 from the plate's back. Servo 1's M2 × 10s pass through the plate and riser as before |
 | `stl/planC/pads.stl` | the 3 wall pads, wall face down: 2 keyhole pads (16 × 31.5 stadium enclosing the head pocket, 2 screws each so they can't turn) and the plain 6 o'clock pad (1 screw). Each held by M3 × 10 self-tappers from the plate's front (counterbored flush) plus glue |
 | `stl/planC/bridge.stl` | flat; bushes the 7/32" tube, M3 self-tappers into the posts |
 | `stl/planC/gearB0.stl` | 5/32" bore, hub 8; teeth side down |
